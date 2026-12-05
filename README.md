@@ -1,87 +1,104 @@
-# Libra — Quản lý thư viện
+# Libra — Quản lý thư viện bằng Python
 
-Ứng dụng web quản lý thư viện nhỏ, xây dựng bằng Python, Flask và giao diện HTML/CSS render phía máy chủ. Các thao tác nghiệp vụ và kiểm tra dữ liệu được thực hiện ở phía Python.
+Libra là dự án học tập xây dựng ứng dụng quản lý thư viện chạy trên Console bằng Python. Nhánh `main` đang được chuyển từ phiên bản Flask sang nền tảng Console theo từng task; phiên bản Flask ban đầu được giữ lại trong Git commit `5d0c6af`.
 
-## Yêu cầu
+## Trạng thái hiện tại
 
-- Python 3.10 trở lên
-- pip
+- Dự án đích dùng Python 3.10+ và thư viện chuẩn, không dùng Flask, cơ sở dữ liệu hoặc dịch vụ mạng.
+- Nền tảng đang được xây dựng. `python main.py` chưa sẵn sàng cho đến khi hoàn thành Task 4.
+- Các menu sách, bạn đọc, mượn-trả và báo cáo thuộc roadmap; không coi chúng là chức năng đã hoàn tất.
+- Nhánh `main` là repository cục bộ; hiện chưa cấu hình remote hoặc đẩy mã lên dịch vụ bên ngoài.
 
-## Cài đặt và chạy
+## Cấu trúc đích
 
-Mở terminal tại thư mục `library-management`:
+```text
+library-management/
+├── .github/workflows/tests.yml
+├── config.py
+├── main.py
+├── models.py
+├── ui.py
+├── auth.py
+├── data/
+│   ├── books.txt
+│   ├── members.txt
+│   ├── accounts.txt
+│   └── loans.dat
+├── docs/
+│   ├── PROJECT_BRIEF.md
+│   ├── FLOWS.md
+│   ├── DATA_CONTRACTS.md
+│   ├── TASKS.md
+│   ├── IDEA_CHECKLIST.md
+│   ├── TEST_CASES.md
+│   ├── DEMO.md
+│   └── SUMMARY_TEMPLATE.md
+├── menus/
+│   ├── books_menu.py
+│   ├── members_menu.py
+│   ├── loans_menu.py
+│   └── reports_menu.py
+├── storage/
+│   ├── text_io.py
+│   └── accounts_file.py
+└── tests/
+```
+
+## Yêu cầu và cài đặt
+
+- Python 3.10 trở lên.
+- Không cần cài package bên thứ ba.
+
+Tạo môi trường ảo tùy chọn:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python app.py
 ```
 
-Sau khi Flask khởi động, mở <http://127.0.0.1:5000>. Đây là máy chủ phát triển; chỉ dùng cho học tập và chạy cục bộ, không đưa trực tiếp lên Internet.
+Sau khi Task 4 hoàn tất, chạy chương trình bằng `python main.py`. Trong giai đoạn hiện tại, dùng các lệnh kiểm thử bên dưới để xác nhận phần nền.
 
-## Tài khoản demo
-
-- Tên đăng nhập: `admin`
-- Mật khẩu: `library123`
-
-Có thể thay thông tin đăng nhập và khóa session qua biến môi trường `LIBRARY_ADMIN_USERNAME`, `LIBRARY_ADMIN_PASSWORD` và `LIBRARY_SECRET_KEY`. Không dùng giá trị demo hoặc khóa mặc định trong môi trường triển khai.
-
-## Chức năng
-
-- Đăng nhập và đăng xuất thủ thư.
-- Thêm, xem, sửa, tìm kiếm, sắp xếp và xóa mềm sách/độc giả; khôi phục từ thùng rác.
-- Lập phiếu mượn, ghi nhận trả sách, theo dõi hạn trả và phí trễ hạn.
-- Trang tổng quan hiển thị đầu sách, số bản có thể mượn, độc giả, lượt mượn đang mở và lượt quá hạn.
-- Lưu dữ liệu dạng JSON UTF-8 trong `data/library.txt` và bản sao nhị phân `data/library.dat`.
-
-Thời hạn mượn mặc định là 14 ngày. Phí trễ hạn là 5.000₫ cho mỗi ngày quá hạn.
-
-## Dữ liệu TXT và DAT
-
-`data/library.txt` là dữ liệu JSON dạng văn bản có các collection `books`, `readers` và `loans`. Ví dụ cấu trúc rút gọn:
-
-```json
-{
-  "books": [
-    {
-      "id": "B001",
-      "title": "Dế Mèn Phiêu Lưu Ký",
-      "author": "Tô Hoài",
-      "category": "Văn học",
-      "year": 1941,
-      "quantity": 3,
-      "is_deleted": false
-    }
-  ],
-  "readers": [],
-  "loans": []
-}
-```
-
-Ứng dụng tạo hoặc cập nhật hai tệp khi lưu dữ liệu. Nếu tệp TXT bị thiếu, dữ liệu có thể được phục hồi từ DAT; nếu DAT bị thiếu, ứng dụng tạo lại từ TXT. Lỗi dữ liệu TXT hiện có sẽ được báo rõ thay vì âm thầm bỏ qua.
-
-**Lưu ý an toàn:** DAT sử dụng định dạng pickle của Python. Chỉ mở tệp được tạo bởi ứng dụng và đặt trong thư mục dữ liệu đáng tin cậy; không thay thế bằng pickle tải từ nguồn khác. Không tải tệp dữ liệu do người dùng cung cấp lên máy chủ này.
-
-## Kịch bản demo
-
-1. Đăng nhập bằng tài khoản demo.
-2. Tìm kiếm sách trong **Kho sách**, thử sắp xếp theo tên hoặc năm xuất bản.
-3. Thêm một đầu sách và một hồ sơ độc giả.
-4. Tạo phiếu mượn, kiểm tra hạn trả 14 ngày và ghi nhận trả.
-5. Xóa mềm đầu sách/độc giả, mở **Thùng rác** và khôi phục.
-6. Khởi động lại ứng dụng để kiểm tra dữ liệu đã lưu trong `data/library.txt` và `data/library.dat`.
-
-## Chạy kiểm thử
-
-Từ thư mục `library-management`:
+## Kiểm thử
 
 ```powershell
 python -m unittest discover -s tests -v
-python -m compileall library app.py
+python -m compileall .
 ```
 
-## Tài liệu nhóm
+GitHub Actions kiểm tra với Python 3.10 và 3.13. CI sẽ chạy khi repository được kết nối với GitHub; hiện tại repository chỉ nằm trên máy cục bộ.
 
-- [Mẫu phân công nhóm (3 thành viên)](docs/team-assignment-template.md)
-- [Mẫu tổng kết dự án](docs/project-summary-template.md)
+## Dữ liệu
+
+Các đường dẫn được tính từ thư mục dự án, không phụ thuộc thư mục terminal hiện tại:
+
+- `data/books.txt`: `book_id|title|author|category|year|total|available|is_deleted`
+- `data/members.txt`: `member_id|name|contact|is_deleted`
+- `data/accounts.txt`: `username|password_hash`
+- `data/loans.dat`: dữ liệu mượn-trả dạng nhị phân theo hợp đồng trong [DATA_CONTRACTS.md](docs/DATA_CONTRACTS.md)
+
+Tệp văn bản dùng UTF-8 và dấu `|`. Tệp `data/library.txt` là dữ liệu của phiên bản Flask cũ; `data/library.dat` là pickle cũ. Không đọc hoặc ghi chúng bằng chương trình Console. Không mở pickle không đáng tin cậy.
+
+## Tài khoản demo
+
+Sau khi Task 4 hoàn tất, lần chạy đầu tiên khi `data/accounts.txt` chưa tồn tại sẽ tạo tài khoản cục bộ `admin` / `admin123`. Mật khẩu lưu dưới dạng PBKDF2-HMAC-SHA256 có salt; đây chỉ là thông tin demo cho bài tập, không phải xác thực production. Tệp tài khoản được bỏ qua khỏi Git.
+
+## Quy trình nhóm
+
+- Tham khảo roadmap 15 task và nhãn vai trò tạm A/B/C tại [TASKS.md](docs/TASKS.md); các nhãn này không đại diện cho tên thành viên đã xác nhận.
+- Không làm trực tiếp trên `main` khi bắt đầu cộng tác nhóm: tạo nhánh `feature/<ten-ngan>` hoặc `fix/<ten-ngan>`, kiểm thử, rồi mở pull request để review.
+- Repository hiện chưa có remote. Chỉ cấu hình remote/push sau khi nhóm thống nhất và được cho phép.
+- Ghi quyết định, kiểm thử và trạng thái thật; không đánh dấu chức năng hoàn tất nếu chưa có implementation và bằng chứng kiểm thử.
+
+## Tài liệu
+
+- [Tổng quan dự án](docs/PROJECT_BRIEF.md)
+- [Luồng nghiệp vụ](docs/FLOWS.md)
+- [Hợp đồng dữ liệu](docs/DATA_CONTRACTS.md)
+- [Roadmap và phân vai](docs/TASKS.md)
+- [Checklist duyệt ý tưởng](docs/IDEA_CHECKLIST.md)
+- [Mẫu test case](docs/TEST_CASES.md)
+- [Kịch bản demo](docs/DEMO.md)
+- [Mẫu tổng kết](docs/SUMMARY_TEMPLATE.md)
+- [Mẫu phân công nhóm](docs/team-assignment-template.md)
+- [Thiết kế Console](docs/superpowers/specs/2026-12-06-library-console-main-design.md)
+- [Kế hoạch nền tảng](docs/superpowers/plans/2026-12-06-library-console-main.md)
