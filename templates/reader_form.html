@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% set editing = reader and reader is not mapping %}
+{% set values = reader if reader is mapping else {} %}
+{% block title %}{{ "Sửa độc giả" if editing else "Thêm độc giả" }} | Libra{% endblock %}
+{% block section_name %}{{ "Sửa độc giả" if editing else "Thêm độc giả" }}{% endblock %}
+{% block content %}
+  <section class="page-heading">
+    <div><span class="eyebrow">CỘNG ĐỒNG ĐỌC</span><h1>{{ "Cập nhật hồ sơ" if editing else "Đăng ký độc giả" }}</h1><p class="muted">Tạo hồ sơ để bạn đọc có thể mượn sách.</p></div>
+    <a class="button button-soft" href="{{ url_for('readers') }}">← Quay lại độc giả</a>
+  </section>
+  <section class="panel form-panel">
+    <div class="form-panel-title"><span class="form-icon form-icon-peach">♧</span><div><h2>Thông tin độc giả</h2><p class="muted">Các trường có dấu * là bắt buộc.</p></div></div>
+    <form class="form-grid form-grid-single" method="post">
+      <label for="id">Mã độc giả <span>*</span><input id="id" name="id" value="{{ reader.id if editing else values.get('id', '') }}" {% if editing %}readonly{% endif %} required></label>
+      <label for="full_name">Họ và tên <span>*</span><input id="full_name" name="full_name" value="{{ reader.full_name if editing else values.get('full_name', '') }}" required></label>
+      <label for="email">Địa chỉ email <span>*</span><input id="email" name="email" type="email" value="{{ reader.email if editing else values.get('email', '') }}" required></label>
+      <div class="form-actions"><a class="button button-ghost" href="{{ url_for('readers') }}">Hủy</a><button class="button button-primary" type="submit">Lưu hồ sơ <span aria-hidden="true">→</span></button></div>
+    </form>
+  </section>
+{% endblock %}

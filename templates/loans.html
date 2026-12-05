@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Mượn và trả | Libra{% endblock %}
+{% block section_name %}Mượn &amp; trả{% endblock %}
+{% block content %}
+  <section class="page-heading">
+    <div><span class="eyebrow">HÀNH TRÌNH ĐỌC</span><h1>Mượn &amp; trả sách</h1><p class="muted">Theo dõi lượt mượn, hạn trả và phí trễ hạn.</p></div>
+  </section>
+  <section class="loan-layout">
+    <article class="panel borrow-panel">
+      <div class="form-panel-title"><span class="form-icon form-icon-lime">↗</span><div><span class="eyebrow">BẮT ĐẦU HÀNH TRÌNH</span><h2>Tạo phiếu mượn</h2></div></div>
+      {% if books and readers %}
+        <form class="form-stack" action="{{ url_for('borrow') }}" method="post">
+          <label for="book_id">Chọn đầu sách</label>
+          <select id="book_id" name="book_id" required>
+            {% for book in books %}<option value="{{ book.id }}">{{ book.title }} · {{ book.id }}</option>{% endfor %}
+          </select>
+          <label for="reader_id">Chọn độc giả</label>
+          <select id="reader_id" name="reader_id" required>
+            {% for reader in readers %}<option value="{{ reader.id }}">{{ reader.full_name }} · {{ reader.id }}</option>{% endfor %}
+          </select>
+          <p class="form-hint">Thời hạn mượn mặc định là 14 ngày.</p>
+          <button class="button button-primary button-wide" type="submit">Tạo phiếu mượn <span aria-hidden="true">→</span></button>
+        </form>
+      {% else %}
+        <div class="inline-empty"><strong>Chưa đủ thông tin để tạo phiếu</strong><span>Cần có ít nhất một đầu sách và một độc giả đang hoạt động.</span>
+          {% if not books %}<a class="text-link" href="{{ url_for('new_book') }}">Thêm đầu sách →</a>{% endif %}
+          {% if not readers %}<a class="text-link" href="{{ url_for('new_reader') }}">Thêm độc giả →</a>{% endif %}
+        </div>
+      {% endif %}
+      <div class="fee-note"><span aria-hidden="true">✦</span><span>Phí trễ hạn được tính <strong>5.000₫ / ngày</strong> và tự cập nhật theo ngày hiện tại.</span></div>
+    </article>
+    <article class="panel loan-list-panel">
+      <div class="panel-heading">
+        <div><span class="eyebrow">SỔ MƯỢN TRẢ</span><h2>Phiếu mượn gần đây</h2></div>
+        <span class="heading-count">{{ loans|length }}</span>
+      </div>
+      {% if loans %}
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>SÁCH / ĐỘC GIẢ</th><th>NGÀY MƯỢN</th><th>HẠN TRẢ</th><th>PHÍ TRỄ</th><th>TRẠNG THÁI</th><th></th></tr></thead>
+            <tbody>
+              {% for row in loans|reverse %}
+                <tr>
+                  <td><strong>{{ row.book.title if row.book else row.loan.book_id }}</strong><small>{{ row.reader.full_name if row.reader else row.loan.reader_id }}</small></td>
+                  <td>{{ row.loan.borrowed_at }}</td>
+                  <td>{{ row.loan.due_at }}</td>
+                  <td class="{% if row.overdue %}text-warning{% endif %}">{{ "{:,}".format(row.late_fee) }}₫{% if row.overdue %}<small>{{ row.late_days }} ngày trễ</small>{% endif %}</td>
+                  <td>{% if row.loan.returned_at %}<span class="badge badge-neutral">Đã trả · {{ row.loan.returned_at }}</span>{% elif row.overdue %}<span class="badge badge-warning">Quá hạn</span>{% else %}<span class="badge badge-good">Đang mượn</span>{% endif %}</td>
+                  <td class="align-right">{% if not row.loan.returned_at %}<form action="{{ url_for('return_loan', loan_id=row.loan.id) }}" method="post"><button class="small-action" type="submit">Ghi nhận trả</button></form>{% endif %}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state"><span class="empty-mark">↗</span><strong>Chưa có phiếu mượn</strong><span>Tạo phiếu đầu tiên để theo dõi sách đang được bạn đọc mượn.</span></div>
+      {% endif %}
+    </article>
+  </section>
+{% endblock %}

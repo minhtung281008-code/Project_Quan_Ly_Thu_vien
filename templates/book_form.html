@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% set editing = book and book is not mapping %}
+{% set values = book if book is mapping else {} %}
+{% block title %}{{ "Sửa sách" if editing else "Thêm sách" }} | Libra{% endblock %}
+{% block section_name %}{{ "Sửa sách" if editing else "Thêm đầu sách" }}{% endblock %}
+{% block content %}
+  <section class="page-heading">
+    <div><span class="eyebrow">KHO SÁCH</span><h1>{{ "Cập nhật đầu sách" if editing else "Bổ sung đầu sách" }}</h1><p class="muted">Thông tin sách sẽ được lưu vào dữ liệu thư viện.</p></div>
+    <a class="button button-soft" href="{{ url_for('books') }}">← Quay lại kho sách</a>
+  </section>
+  <section class="panel form-panel">
+    <div class="form-panel-title"><span class="form-icon">▤</span><div><h2>Thông tin đầu sách</h2><p class="muted">Các trường có dấu * là bắt buộc.</p></div></div>
+    <form class="form-grid" method="post">
+      <label for="id">Mã sách <span>*</span><input id="id" name="id" value="{{ book.id if editing else values.get('id', '') }}" {% if editing %}readonly{% endif %} required></label>
+      <label for="title">Tên sách <span>*</span><input id="title" name="title" value="{{ book.title if editing else values.get('title', '') }}" required></label>
+      <label for="author">Tác giả <span>*</span><input id="author" name="author" value="{{ book.author if editing else values.get('author', '') }}" required></label>
+      <label for="category">Thể loại <span>*</span><input id="category" name="category" value="{{ book.category if editing else values.get('category', '') }}" required></label>
+      <label for="year">Năm xuất bản <span>*</span><input id="year" name="year" type="number" min="1" value="{{ book.year if editing else values.get('year', '') }}" required></label>
+      <label for="quantity">Số lượng bản <span>*</span><input id="quantity" name="quantity" type="number" min="1" value="{{ book.quantity if editing else values.get('quantity', '') }}" required></label>
+      <div class="form-actions"><a class="button button-ghost" href="{{ url_for('books') }}">Hủy</a><button class="button button-primary" type="submit">Lưu đầu sách <span aria-hidden="true">→</span></button></div>
+    </form>
+  </section>
+{% endblock %}
