@@ -1,12 +1,12 @@
 # Libra — Quản lý thư viện bằng Python
 
-Libra là dự án học tập xây dựng ứng dụng quản lý thư viện chạy trên Console bằng Python. Nhánh `main` đang được chuyển từ phiên bản Flask sang nền tảng Console theo từng task; phiên bản Flask ban đầu được giữ lại trong Git commit `5d0c6af`.
+Libra là dự án học tập xây dựng ứng dụng quản lý thư viện chạy trên Console bằng Python. Nền tảng đăng nhập, tài khoản và menu đã có; các nghiệp vụ sách, bạn đọc, mượn-trả và báo cáo vẫn đang ở roadmap. Phiên bản Flask ban đầu được giữ lại trong Git commit `5d0c6af`.
 
 ## Trạng thái hiện tại
 
-- Dự án đích dùng Python 3.10+ và thư viện chuẩn, không dùng Flask, cơ sở dữ liệu hoặc dịch vụ mạng.
-- Nền tảng đang được xây dựng. `python main.py` chưa sẵn sàng cho đến khi hoàn thành Task 4.
-- Các menu sách, bạn đọc, mượn-trả và báo cáo thuộc roadmap; không coi chúng là chức năng đã hoàn tất.
+- Dự án dùng Python 3.10+ và thư viện chuẩn, không dùng Flask, cơ sở dữ liệu hoặc dịch vụ mạng.
+- Có cấu hình, model, helper Console, lưu trữ văn bản an toàn, tài khoản PBKDF2, đăng nhập/đăng xuất và menu chính.
+- Các lựa chọn sách, bạn đọc, mượn-trả và báo cáo hiện chỉ báo “chưa triển khai”; không coi chúng là chức năng đã hoàn tất.
 - Nhánh `main` là repository cục bộ; hiện chưa cấu hình remote hoặc đẩy mã lên dịch vụ bên ngoài.
 
 ## Cấu trúc đích
@@ -56,7 +56,13 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-Sau khi Task 4 hoàn tất, chạy chương trình bằng `python main.py`. Trong giai đoạn hiện tại, dùng các lệnh kiểm thử bên dưới để xác nhận phần nền.
+Chạy chương trình:
+
+```powershell
+python main.py
+```
+
+Lần chạy đầu tiên tạo tài khoản demo trong `data/accounts.txt` nếu tệp đó chưa có. Menu nghiệp vụ đang là stub và sẽ hiển thị thông báo “chưa triển khai”.
 
 ## Kiểm thử
 
@@ -74,13 +80,15 @@ Các đường dẫn được tính từ thư mục dự án, không phụ thu�
 - `data/books.txt`: `book_id|title|author|category|year|total|available|is_deleted`
 - `data/members.txt`: `member_id|name|contact|is_deleted`
 - `data/accounts.txt`: `username|password_hash`
-- `data/loans.dat`: dữ liệu mượn-trả dạng nhị phân theo hợp đồng trong [DATA_CONTRACTS.md](docs/DATA_CONTRACTS.md)
+- `data/loans.dat`: dự kiến lưu danh sách `Loan` dạng pickle cục bộ; phần lưu trữ phiếu mượn chưa triển khai.
 
-Tệp văn bản dùng UTF-8 và dấu `|`. Tệp `data/library.txt` là dữ liệu của phiên bản Flask cũ; `data/library.dat` là pickle cũ. Không đọc hoặc ghi chúng bằng chương trình Console. Không mở pickle không đáng tin cậy.
+Tệp văn bản dùng UTF-8 và dấu `|`. Helper lưu trữ từ chối trường có `|` hoặc xuống dòng, ghi qua tệp tạm cùng thư mục rồi thay thế nguyên tử. Tệp `data/library.txt` là dữ liệu của phiên bản Flask cũ; `data/library.dat` là pickle cũ. Console không đọc hoặc ghi hai tệp cũ này. Không mở pickle không đáng tin cậy.
+
+Các hằng nghiệp vụ trong `config.py`: `LOAN_DAYS = 14`, `MAX_ACTIVE_LOANS = 3`, `FINE_PER_DAY = 1000`.
 
 ## Tài khoản demo
 
-Sau khi Task 4 hoàn tất, lần chạy đầu tiên khi `data/accounts.txt` chưa tồn tại sẽ tạo tài khoản cục bộ `admin` / `admin123`. Mật khẩu lưu dưới dạng PBKDF2-HMAC-SHA256 có salt; đây chỉ là thông tin demo cho bài tập, không phải xác thực production. Tệp tài khoản được bỏ qua khỏi Git.
+Lần chạy đầu tiên khi `data/accounts.txt` chưa tồn tại sẽ tạo tài khoản cục bộ `admin` / `admin123`. Mật khẩu lưu dưới dạng `pbkdf2_sha256$iterations$salt_hex$digest_hex` với PBKDF2-HMAC-SHA256, salt ngẫu nhiên và ít nhất 600.000 vòng; mật khẩu thuần không được ghi vào tệp. Đây chỉ là thông tin demo cho bài tập, không phải xác thực production. Tệp tài khoản được bỏ qua khỏi Git. Nếu tệp đã tồn tại nhưng không có tài khoản hợp lệ, ứng dụng báo lỗi và không tự ghi đè.
 
 ## Quy trình nhóm
 
