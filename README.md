@@ -1,5 +1,7 @@
 # Libra — Quản lý thư viện bằng Python
 
+> GitHub repository: [Project_Quan_Ly_Thu_vien](https://github.com/minhtung281008-code/Project_Quan_Ly_Thu_vien)
+
 Libra là dự án học tập xây dựng ứng dụng quản lý thư viện chạy trên Console bằng Python. Nền tảng đăng nhập, tài khoản và menu đã có; các nghiệp vụ sách, bạn đọc, mượn-trả và báo cáo vẫn đang ở roadmap. Phiên bản Flask ban đầu được giữ lại trong Git commit `5d0c6af`.
 
 ## Trạng thái hiện tại
@@ -7,7 +9,7 @@ Libra là dự án học tập xây dựng ứng dụng quản lý thư viện c
 - Dự án dùng Python 3.10+ và thư viện chuẩn, không dùng Flask, cơ sở dữ liệu hoặc dịch vụ mạng.
 - Có cấu hình, model, helper Console, lưu trữ văn bản an toàn, tài khoản PBKDF2, đăng nhập/đăng xuất và menu chính.
 - Các lựa chọn sách, bạn đọc, mượn-trả và báo cáo hiện chỉ báo “chưa triển khai”; không coi chúng là chức năng đã hoàn tất.
-- Nhánh `main` là repository cục bộ; hiện chưa cấu hình remote hoặc đẩy mã lên dịch vụ bên ngoài.
+- Mã nguồn được quản lý trên nhánh `main` của repository GitHub ở trên.
 
 ## Cấu trúc đích
 
@@ -71,7 +73,7 @@ python -m unittest discover -s tests -v
 python -m compileall .
 ```
 
-GitHub Actions kiểm tra với Python 3.10 và 3.13. CI sẽ chạy khi repository được kết nối với GitHub; hiện tại repository chỉ nằm trên máy cục bộ.
+GitHub Actions kiểm tra với Python 3.10 và 3.13 trên mỗi lần push hoặc pull request.
 
 ## Dữ liệu
 
@@ -94,7 +96,7 @@ Lần chạy đầu tiên khi `data/accounts.txt` chưa tồn tại sẽ tạo t
 
 - Tham khảo roadmap 15 task và nhãn vai trò tạm A/B/C tại [TASKS.md](docs/TASKS.md); các nhãn này không đại diện cho tên thành viên đã xác nhận.
 - Không làm trực tiếp trên `main` khi bắt đầu cộng tác nhóm: tạo nhánh `feature/<ten-ngan>` hoặc `fix/<ten-ngan>`, kiểm thử, rồi mở pull request để review.
-- Repository hiện chưa có remote. Chỉ cấu hình remote/push sau khi nhóm thống nhất và được cho phép.
+- Remote chính là repository GitHub ở trên; nhánh chính là `main`.
 - Ghi quyết định, kiểm thử và trạng thái thật; không đánh dấu chức năng hoàn tất nếu chưa có implementation và bằng chứng kiểm thử.
 
 ## Tài liệu

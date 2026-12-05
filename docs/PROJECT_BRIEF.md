@@ -15,7 +15,7 @@ Trong giai đoạn nền tảng, Task 1–4 chuẩn bị cấu hình, tài liệ
 - Python 3.10+; chỉ dùng thư viện chuẩn.
 - Console tương tác, đơn người dùng, lưu cục bộ.
 - Không có Flask, frontend web, database hoặc dịch vụ mạng trong sản phẩm đích.
-- Repository cục bộ trên `main`; chưa có remote.
+- Repository GitHub: [Project_Quan_Ly_Thu_vien](https://github.com/minhtung281008-code/Project_Quan_Ly_Thu_vien), nhánh chính `main`.
 - Mã Flask cũ có thể khôi phục từ Git commit `5d0c6af`.
 
 ## Tiêu chí nghiệm thu dự kiến
