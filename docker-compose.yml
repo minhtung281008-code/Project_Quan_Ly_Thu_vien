@@ -1,0 +1,11 @@
+services:
+  libraflow:
+    build: .
+    container_name: libraflow-web
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+    environment:
+      - LIBRAFLOW_SECRET=libraflow-local-dev-secret
+    restart: unless-stopped
