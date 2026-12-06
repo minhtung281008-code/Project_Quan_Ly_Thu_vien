@@ -1,0 +1,47 @@
+name: LibraFlow CI/CD
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install backend dependencies (if present)
+        run: |
+          if [ -f backend/requirements.txt ]; then
+            python -m pip install --upgrade pip
+            pip install -r backend/requirements.txt
+          fi
+      - name: Syntax check & DB init test
+        run: |
+          python -m compileall backend scripts
+          python backend/init_db.py
+      - name: Run backend tests (if present)
+        run: |
+          if [ -d backend/tests ]; then
+            python -m unittest discover -s backend/tests -v
+          fi
+
+  frontend-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install, lint & build frontend (if present)
+        run: |
+          if [ -f frontend/package.json ]; then
+            cd frontend
+            npm ci
+            npm run lint
+            npm run build
+          fi
