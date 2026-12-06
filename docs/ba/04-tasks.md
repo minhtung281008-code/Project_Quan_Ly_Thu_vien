@@ -66,3 +66,20 @@
 - **Đầu tuần 2:** A và B đẩy `find_book` và `find_member` (kèm test) lên `main` trong hai ngày đầu để Task 7 của C dùng. Trong lúc chờ, C viết test và các hàm không phụ thuộc (`calc_fine`, `next_loan_id`).
 - **Tuần 3:** Task 9, 11, 12 (lưu file) độc lập giữa ba người, làm song song.
 - **Tránh xung đột khi gộp code:** mỗi người sửa file riêng của mình. File dùng chung (`main.py`, `models.py`, `ui.py`, `config.py`) chỉ sửa qua Pull Request nhỏ và báo cả nhóm.
+
+## 5. Cổng cuối tuần 3 và điều kiện hoàn thành
+
+### Cổng cuối tuần 3
+Chỉ làm Task 16 (web) khi cả ba điều sau đều đúng:
+- Task 1 đến 12 đã được gộp vào nhánh main.
+- Bộ test chạy xong và báo OK.
+- Chạy thử toàn bộ menu không bị văng lỗi.
+
+### Điều kiện hoàn thành trước khi nộp
+- Đăng nhập, đăng xuất, CRUD, xóa mềm, khôi phục, tìm kiếm, sắp xếp chạy đúng cho sách và bạn đọc.
+- Đóng và mở lại chương trình: dữ liệu và trạng thái xóa mềm không đổi.
+- Mượn, trả, quá hạn, tiền phạt chạy đúng; các tình huống lỗi ở mục 3 của 02-flows.md đều được xử lý.
+- Mọi dòng trong docs/TEST_CASES.md đã chạy và ghi kết quả.
+- README có cách chạy, tài khoản demo, định dạng file và giải thích file văn bản, file nhị phân.
+- docs/SUMMARY.md có kiến thức mới, khó khăn, đóng góp từng người và mục Dùng AI ghi trung thực.
+- Mỗi thành viên giải thích được code của mình và trả lời được câu hỏi về phần của người khác.
