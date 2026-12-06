@@ -1,0 +1,52 @@
+# Project Skills Index
+
+Toàn bộ các skill của dự án được đặt chuẩn trong [`.github/skills/`](.github/skills/README.md) (39 skills từ `ponytail`, `agent-skills`, `ui-ux-pro-max-skill`, và `graphify`) để GitHub Copilot và các agent tự động nhận diện từ `.github/skills/<skill-name>/SKILL.md`.
+
+## Danh sách Skills
+
+### Engineering & Workflow (`agent-skills` — 25 skills)
+- [using-agent-skills](.github/skills/using-agent-skills/SKILL.md)
+- [idea-refine](.github/skills/idea-refine/SKILL.md)
+- [interview-me](.github/skills/interview-me/SKILL.md)
+- [spec-driven-development](.github/skills/spec-driven-development/SKILL.md)
+- [planning-and-task-breakdown](.github/skills/planning-and-task-breakdown/SKILL.md)
+- [source-driven-development](.github/skills/source-driven-development/SKILL.md)
+- [constraint-driven-development](.github/skills/constraint-driven-development/SKILL.md)
+- [doubt-driven-development](.github/skills/doubt-driven-development/SKILL.md)
+- [incremental-implementation](.github/skills/incremental-implementation/SKILL.md)
+- [context-engineering](.github/skills/context-engineering/SKILL.md)
+- [api-and-interface-design](.github/skills/api-and-interface-design/SKILL.md)
+- [frontend-ui-engineering](.github/skills/frontend-ui-engineering/SKILL.md)
+- [accessibility-engineering](.github/skills/accessibility-engineering/SKILL.md)
+- [code-review-and-quality](.github/skills/code-review-and-quality/SKILL.md)
+- [code-simplification](.github/skills/code-simplification/SKILL.md)
+- [debugging-and-error-recovery](.github/skills/debugging-and-error-recovery/SKILL.md)
+- [performance-optimization](.github/skills/performance-optimization/SKILL.md)
+- [security-and-hardening](.github/skills/security-and-hardening/SKILL.md)
+- [browser-testing-with-devtools](.github/skills/browser-testing-with-devtools/SKILL.md)
+- [observability-and-instrumentation](.github/skills/observability-and-instrumentation/SKILL.md)
+- [git-workflow-and-versioning](.github/skills/git-workflow-and-versioning/SKILL.md)
+- [ci-cd-and-automation](.github/skills/ci-cd-and-automation/SKILL.md)
+- [shipping-and-launch](.github/skills/shipping-and-launch/SKILL.md)
+- [deprecation-and-migration](.github/skills/deprecation-and-migration/SKILL.md)
+- [documentation-and-adrs](.github/skills/documentation-and-adrs/SKILL.md)
+
+### Ponytail (`ponytail` — 6 skills)
+- [ponytail](.github/skills/ponytail/SKILL.md)
+- [ponytail-audit](.github/skills/ponytail-audit/SKILL.md)
+- [ponytail-debt](.github/skills/ponytail-debt/SKILL.md)
+- [ponytail-gain](.github/skills/ponytail-gain/SKILL.md)
+- [ponytail-help](.github/skills/ponytail-help/SKILL.md)
+- [ponytail-review](.github/skills/ponytail-review/SKILL.md)
+
+### UI/UX & Design (`ui-ux-pro-max-skill` — 7 skills)
+- [ui-ux-pro-max](.github/skills/ui-ux-pro-max/SKILL.md)
+- [ui-styling](.github/skills/ui-styling/SKILL.md)
+- [design](.github/skills/design/SKILL.md)
+- [design-system](.github/skills/design-system/SKILL.md)
+- [brand](.github/skills/brand/SKILL.md)
+- [banner-design](.github/skills/banner-design/SKILL.md)
+- [slides](.github/skills/slides/SKILL.md)
+
+### Knowledge Graph (`graphify` — 1 skill)
+- [graphify](.github/skills/graphify/SKILL.md)
