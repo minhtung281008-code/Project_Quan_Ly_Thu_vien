@@ -1,13 +1,25 @@
-.venv/
-venv/
+# Python
 __pycache__/
 *.py[cod]
+.venv/
+venv/
 .pytest_cache/
-.coverage
-htmlcov/
-data/library.dat
-data/accounts.txt
-data/loans.dat
-data/*.tmp
-*.tmp
+.mypy_cache/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Environment variables
+.env
+.env*.local
+
+# Bản sao lưu khi file dữ liệu bị hỏng
 *.bak
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+~$*
