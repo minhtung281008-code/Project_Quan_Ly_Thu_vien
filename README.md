@@ -2,13 +2,13 @@
 
 > GitHub repository: [Project_Quan_Ly_Thu_vien](https://github.com/minhtung281008-code/Project_Quan_Ly_Thu_vien)
 
-Libra là dự án học tập xây dựng ứng dụng quản lý thư viện chạy trên Console bằng Python. Nền tảng đăng nhập, tài khoản và menu đã có; các nghiệp vụ sách, bạn đọc, mượn-trả và báo cáo vẫn đang ở roadmap. Phiên bản Flask ban đầu được giữ lại trong Git commit `5d0c6af`.
+Libra là dự án học tập xây dựng ứng dụng quản lý thư viện chạy trên Console bằng Python. Ứng dụng đã triển khai đầy đủ xác thực tài khoản, lưu trữ dữ liệu cục bộ, quản lý sách, bạn đọc, mượn/trả sách, tính phí quá hạn và thống kê báo cáo. Phiên bản Flask ban đầu được giữ lại trong Git commit `5d0c6af`.
 
 ## Trạng thái hiện tại
 
 - Dự án dùng Python 3.10+ và thư viện chuẩn, không dùng Flask, cơ sở dữ liệu hoặc dịch vụ mạng.
-- Có cấu hình, model, helper Console, lưu trữ văn bản an toàn, tài khoản PBKDF2, đăng nhập/đăng xuất và menu chính.
-- Các lựa chọn sách, bạn đọc, mượn-trả và báo cáo hiện chỉ báo “chưa triển khai”; không coi chúng là chức năng đã hoàn tất.
+- Đã hoàn thiện cấu hình, model, helper Console, lưu trữ văn bản an toàn, tài khoản PBKDF2, đăng nhập/đăng xuất và menu chính.
+- Đã triển khai đầy đủ các menu nghiệp vụ: quản lý sách (thêm, sửa, tìm kiếm, sắp xếp, xóa mềm, khôi phục), quản lý bạn đọc (thêm, sửa, tìm kiếm, xóa mềm, khôi phục), mượn/trả sách (giới hạn 3 lượt mở, hạn trả 14 ngày, phí quá hạn 1.000 VNĐ/ngày) và báo cáo quá hạn/thống kê.
 - Mã nguồn được quản lý trên nhánh `main` của repository GitHub ở trên.
 
 ## Cấu trúc đích
@@ -64,7 +64,7 @@ Chạy chương trình:
 python main.py
 ```
 
-Lần chạy đầu tiên tạo tài khoản demo trong `data/accounts.txt` nếu tệp đó chưa có. Menu nghiệp vụ đang là stub và sẽ hiển thị thông báo “chưa triển khai”.
+Lần chạy đầu tiên tạo tài khoản demo trong `data/accounts.txt` nếu tệp đó chưa có. Sau khi đăng nhập, bạn có thể thao tác trực tiếp trên 4 menu nghiệp vụ (Quản lý sách, Quản lý bạn đọc, Mượn và trả sách, Quá hạn và thống kê).
 
 ## Kiểm thử
 
@@ -82,7 +82,7 @@ Các đường dẫn được tính từ thư mục dự án, không phụ thu�
 - `data/books.txt`: `book_id|title|author|category|year|total|available|is_deleted`
 - `data/members.txt`: `member_id|name|contact|is_deleted`
 - `data/accounts.txt`: `username|password_hash`
-- `data/loans.dat`: dự kiến lưu danh sách `Loan` dạng pickle cục bộ; phần lưu trữ phiếu mượn chưa triển khai.
+- `data/loans.dat`: lưu danh sách `Loan` dạng pickle cục bộ (tự động sao lưu `.bak` nếu tệp bị hỏng).
 
 Tệp văn bản dùng UTF-8 và dấu `|`. Helper lưu trữ từ chối trường có `|` hoặc xuống dòng, ghi qua tệp tạm cùng thư mục rồi thay thế nguyên tử. Tệp `data/library.txt` là dữ liệu của phiên bản Flask cũ; `data/library.dat` là pickle cũ. Console không đọc hoặc ghi hai tệp cũ này. Không mở pickle không đáng tin cậy.
 

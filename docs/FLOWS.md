@@ -8,17 +8,15 @@
 4. Đăng nhập thành công thì mở menu chính.
 5. Chọn `0` tại menu chính để đăng xuất và quay lại màn hình đăng nhập.
 
-## Menu chính dự kiến
+## Menu chính
 
-| Lựa chọn | Luồng | Trạng thái nền tảng |
+| Lựa chọn | Luồng | Trạng thái |
 |---|---|---|
-| 1 | Quản lý sách | Chưa triển khai |
-| 2 | Quản lý bạn đọc | Chưa triển khai |
-| 3 | Mượn / trả sách | Chưa triển khai |
-| 4 | Quá hạn / thống kê | Chưa triển khai |
-| 0 | Đăng xuất | Thuộc Task 4 |
-
-Trong lúc tính năng chưa được xây dựng, chọn 1–4 phải hiển thị rõ “chưa triển khai” và quay về menu; không được làm chương trình treo hoặc báo nghiệp vụ thành công.
+| 1 | Quản lý sách | Đã triển khai |
+| 2 | Quản lý bạn đọc | Đã triển khai |
+| 3 | Mượn / trả sách | Đã triển khai |
+| 4 | Quá hạn / thống kê | Đã triển khai |
+| 0 | Đăng xuất | Đã triển khai |
 
 ## Luồng sách và bạn đọc dự kiến
 
@@ -34,4 +32,4 @@ Trong lúc tính năng chưa được xây dựng, chọn 1–4 phải hiển th
 3. Trả sách một lần; từ chối trả lại phiếu đã đóng.
 4. Tính phí 1.000 đồng cho mỗi ngày quá hạn theo ngày trả, hoặc ngày hiện tại nếu chưa trả.
 
-Các luồng nghiệp vụ sau Task 4 là kế hoạch, không phải chức năng hiện đã chạy.
+Tất cả các luồng nghiệp vụ trên đã được triển khai và kiểm thử tự động trong `tests/`.

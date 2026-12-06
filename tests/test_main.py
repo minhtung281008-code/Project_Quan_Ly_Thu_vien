@@ -27,6 +27,9 @@ class MainTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.accounts_path = Path(self.temp_dir.name) / "accounts.txt"
+        self.books_path = Path(self.temp_dir.name) / "books.txt"
+        self.members_path = Path(self.temp_dir.name) / "members.txt"
+        self.loans_path = Path(self.temp_dir.name) / "loans.dat"
         save_accounts([Account("admin", self.password_hash)], str(self.accounts_path))
 
     def tearDown(self):
@@ -35,7 +38,12 @@ class MainTests(unittest.TestCase):
     def run_with_input(self, input_text):
         output = StringIO()
         with patch("sys.stdin", StringIO(input_text)), redirect_stdout(output):
-            run_app(str(self.accounts_path))
+            run_app(
+                str(self.accounts_path),
+                books_path=str(self.books_path),
+                members_path=str(self.members_path),
+                loans_path=str(self.loans_path),
+            )
         return output.getvalue()
 
     def test_main_configures_console_streams_for_utf8(self):
@@ -58,14 +66,32 @@ class MainTests(unittest.TestCase):
         self.assertEqual(output.count("=== MENU CHÍNH ==="), 1)
         self.assertNotIn("secret", output)
 
-    def test_menu_routes_all_unfinished_features_back_to_main_menu(self):
-        output = self.run_with_input("admin\nsecret\n1\n2\n3\n4\n0\n0\n")
+    def test_menu_routes_all_submenus_and_returns_to_main_menu(self):
+        output = self.run_with_input("admin\nsecret\n1\n0\n2\n0\n3\n0\n4\n0\n0\n0\n")
 
-        self.assertIn("Quản lý sách chưa triển khai.", output)
-        self.assertIn("Quản lý bạn đọc chưa triển khai.", output)
-        self.assertIn("Mượn và trả sách chưa triển khai.", output)
-        self.assertIn("Quá hạn và thống kê chưa triển khai.", output)
+        self.assertIn("=== QUẢN LÝ SÁCH ===", output)
+        self.assertIn("=== QUẢN LÝ BẠN ĐỌC ===", output)
+        self.assertIn("=== MƯỢN VÀ TRẢ SÁCH ===", output)
+        self.assertIn("=== QUÁ HẠN VÀ THỐNG KÊ ===", output)
         self.assertEqual(output.count("=== MENU CHÍNH ==="), 5)
+
+    def test_end_to_end_console_borrow_and_return_flow(self):
+        scripted_input = (
+            "admin\nsecret\n"
+            "1\n2\nB001\nPython 101\nTác giả A\nCNTT\n2025\n2\n0\n"
+            "2\n2\nM001\nNguyễn Văn B\n0901234567\n0\n"
+            "3\n1\nB001\nM001\n2\nL001\n0\n"
+            "4\n2\n0\n"
+            "0\n0\n"
+        )
+        output = self.run_with_input(scripted_input)
+
+        self.assertIn("Đã thêm sách 'Python 101' (B001).", output)
+        self.assertIn("Đã thêm bạn đọc 'Nguyễn Văn B' (M001).", output)
+        self.assertIn("Tạo phiếu mượn 'L001' thành công.", output)
+        self.assertIn("Đã trả sách cho phiếu 'L001'.", output)
+        self.assertIn("Đầu sách đang hoạt động", output)
+        self.assertIn("Đã thoát chương trình.", output)
 
     def test_zero_at_main_menu_logs_out_and_returns_to_login(self):
         output = self.run_with_input("admin\nsecret\n0\nadmin\nsecret\n0\n0\n")
