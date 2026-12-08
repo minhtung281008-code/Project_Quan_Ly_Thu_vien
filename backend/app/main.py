@@ -7,7 +7,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import APP_ENV, CORS_ORIGINS
 from .db import check_database_health
+from .routers.auth import router as auth_router
 from .routers.books import router as books_router
+from .routers.loans import router as loans_router
+from .routers.members import router as members_router
+from .routers.reader_loans import router as reader_loans_router
+from .routers.stats import router as stats_router
 
 app = FastAPI(
     title="LibraFlow API",
@@ -46,4 +51,11 @@ def health_check() -> dict[str, str]:
     }
 
 
+app.include_router(auth_router)
 app.include_router(books_router)
+app.include_router(members_router)
+# Register reader_loans BEFORE loans so /api/loans/my and /api/loans/request
+# never collide with dynamic /api/loans/{loan_id} routes.
+app.include_router(reader_loans_router)
+app.include_router(loans_router)
+app.include_router(stats_router)
