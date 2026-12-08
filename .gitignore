@@ -15,5 +15,6 @@ data/*.db
 frontend/node_modules/
 frontend/.next/
 .vercel/
+*.tsbuildinfo
 *.tmp
 *.bak

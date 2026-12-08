@@ -42,3 +42,11 @@ Chạy script kiểm tra trong lúc Backend & Frontend đang bật:
 ```bash
 python scripts/healthcheck.py
 ```
+
+## 7. Không nhận được email OTP / `503` khi gửi mã
+- **Triệu chứng**: bấm "Gửi mã" báo `Máy chủ chưa cấu hình gửi email` hoặc `Không thể gửi email OTP`.
+- **Giải pháp**:
+  1. Bật **Xác minh 2 bước** cho tài khoản Google, tạo **Mật khẩu ứng dụng** tại https://myaccount.google.com/apppasswords.
+  2. Điền `SMTP_USER` (Gmail) và `SMTP_PASSWORD` (App Password, không dùng mật khẩu Gmail thật) vào `backend/.env`; khởi động lại Backend.
+  3. Khi chưa cấu hình SMTP ở môi trường phát triển, mã OTP được in ra console Backend dưới dạng `[DEV OTP] ...`.
+  4. Trên Vercel: thêm `SMTP_USER`, `SMTP_PASSWORD`, `APP_ENV=production` trong **Project Settings → Environment Variables** của project Backend rồi deploy lại.

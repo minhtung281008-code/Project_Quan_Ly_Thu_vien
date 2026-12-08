@@ -37,7 +37,9 @@ class TestAuthMembersAndReaderLoans(unittest.IsolatedAsyncioTestCase):
         self._tmp_dir = tempfile.TemporaryDirectory()
         self.db_path = Path(self._tmp_dir.name) / "test_auth_members.db"
         self._prev_db_env = os.environ.get("DATABASE_PATH")
+        self._prev_otp_env = os.environ.get("OTP_REQUIRED")
         os.environ["DATABASE_PATH"] = str(self.db_path)
+        os.environ["OTP_REQUIRED"] = "false"  # legacy direct-register flow under test
         init_database(self.db_path)
 
         self.test_app = _build_test_app()
@@ -48,6 +50,10 @@ class TestAuthMembersAndReaderLoans(unittest.IsolatedAsyncioTestCase):
             os.environ.pop("DATABASE_PATH", None)
         else:
             os.environ["DATABASE_PATH"] = self._prev_db_env
+        if self._prev_otp_env is None:
+            os.environ.pop("OTP_REQUIRED", None)
+        else:
+            os.environ["OTP_REQUIRED"] = self._prev_otp_env
         self._tmp_dir.cleanup()
 
     async def _login(self, client: httpx.AsyncClient, username: str, password: str) -> httpx.Response:

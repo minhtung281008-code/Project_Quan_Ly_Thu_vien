@@ -7,15 +7,22 @@ import React, {
   useEffect,
   useState,
 } from "react";
-import { getMe, login as apiLogin, logout as apiLogout, register as apiRegister } from "@/lib/api";
-import type { AuthUser, LoginPayload, RegisterPayload } from "@/types/library";
+import {
+  getMe,
+  login as apiLogin,
+  logout as apiLogout,
+  verifyLoginOtp as apiVerifyLoginOtp,
+  verifyRegisterOtp as apiVerifyRegisterOtp,
+} from "@/lib/api";
+import type { AuthUser, LoginPayload, OtpVerifyPayload } from "@/types/library";
 
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   refreshUser: () => Promise<AuthUser | null>;
   login: (payload: LoginPayload) => Promise<AuthUser>;
-  register: (payload: RegisterPayload) => Promise<AuthUser>;
+  verifyLoginOtp: (payload: OtpVerifyPayload) => Promise<AuthUser>;
+  verifyRegisterOtp: (payload: OtpVerifyPayload) => Promise<AuthUser>;
   logout: () => Promise<void>;
 }
 
@@ -48,11 +55,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return loggedIn;
   }, []);
 
-  const register = useCallback(async (payload: RegisterPayload): Promise<AuthUser> => {
-    const created = await apiRegister(payload);
-    setUser(created);
-    return created;
-  }, []);
+  const verifyLoginOtp = useCallback(
+    async (payload: OtpVerifyPayload): Promise<AuthUser> => {
+      const loggedIn = await apiVerifyLoginOtp(payload);
+      setUser(loggedIn);
+      return loggedIn;
+    },
+    []
+  );
+
+  const verifyRegisterOtp = useCallback(
+    async (payload: OtpVerifyPayload): Promise<AuthUser> => {
+      const created = await apiVerifyRegisterOtp(payload);
+      setUser(created);
+      return created;
+    },
+    []
+  );
 
   const logout = useCallback(async (): Promise<void> => {
     try {
@@ -69,7 +88,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         loading,
         refreshUser,
         login,
-        register,
+        verifyLoginOtp,
+        verifyRegisterOtp,
         logout,
       }}
     >

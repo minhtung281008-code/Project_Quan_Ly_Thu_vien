@@ -10,15 +10,28 @@ export interface AuthUser {
 }
 
 export interface LoginPayload {
+  /** Tên đăng nhập hoặc địa chỉ Gmail. */
   username: string;
   password: string;
 }
 
-export interface RegisterPayload {
+export interface RegisterOtpPayload {
   username: string;
   password: string;
   full_name: string;
-  contact: string;
+  email: string;
+}
+
+export interface OtpVerifyPayload {
+  email: string;
+  otp: string;
+}
+
+export interface OtpSentResponse {
+  message: string;
+  delivery: "smtp" | "console";
+  expires_in: number;
+  resend_after: number;
 }
 
 export interface BookRecord {

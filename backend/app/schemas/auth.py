@@ -19,10 +19,41 @@ class RegisterRequest(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    """Payload to authenticate an existing user."""
+    """Payload to authenticate an existing user by username or email."""
 
-    username: str = Field(..., min_length=1, max_length=50)
+    username: str = Field(..., min_length=1, max_length=254)
     password: str = Field(..., min_length=1, max_length=128)
+
+
+class RegisterOtpRequest(BaseModel):
+    """Payload to start OTP-verified reader registration."""
+
+    username: str = Field(..., min_length=3, max_length=50)
+    password: str = Field(..., min_length=6, max_length=128)
+    full_name: str = Field(..., min_length=1, max_length=120)
+    email: str = Field(..., min_length=5, max_length=254)
+
+
+class EmailRequest(BaseModel):
+    """Payload carrying only an email address."""
+
+    email: str = Field(..., min_length=5, max_length=254)
+
+
+class OtpVerifyRequest(BaseModel):
+    """Payload to confirm a six-digit OTP sent by email."""
+
+    email: str = Field(..., min_length=5, max_length=254)
+    otp: str = Field(..., min_length=6, max_length=6)
+
+
+class OtpSentOut(BaseModel):
+    """Response after an OTP has been issued."""
+
+    message: str
+    delivery: Literal["smtp", "console"]
+    expires_in: int
+    resend_after: int
 
 
 class AuthUserOut(BaseModel):

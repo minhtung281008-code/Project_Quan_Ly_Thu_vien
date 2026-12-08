@@ -10,7 +10,7 @@ import sqlite3
 from pathlib import Path
 from typing import Literal, cast
 
-from ..db import get_connection
+from ..db import ensure_auth_schema, get_connection
 from ..schemas.auth import AuthUserOut, RegisterRequest
 
 PBKDF2_ALGORITHM = "pbkdf2_sha256"
@@ -158,10 +158,11 @@ def authenticate_user(
         raise PermissionError("Tên đăng nhập hoặc mật khẩu không chính xác.")
 
     with get_connection(db_path) as conn:
+        ensure_auth_schema(conn)
         row = conn.execute(
             "SELECT id, username, password_hash, full_name, role, member_id, created_at "
-            "FROM accounts WHERE LOWER(username) = LOWER(?)",
-            (normalized_username,),
+            "FROM accounts WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)",
+            (normalized_username, normalized_username),
         ).fetchone()
 
     if row is None or not verify_password(password, str(row["password_hash"])):

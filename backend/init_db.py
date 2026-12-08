@@ -38,7 +38,19 @@ def init_database(db_path: Path = DB_PATH) -> None:
                 full_name TEXT NOT NULL,
                 role TEXT NOT NULL CHECK(role IN ('librarian', 'reader')),
                 member_id TEXT,
+                email TEXT,
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            );
+
+            CREATE TABLE IF NOT EXISTS email_otps (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                email TEXT NOT NULL,
+                purpose TEXT NOT NULL CHECK(purpose IN ('register', 'login')),
+                code_hash TEXT NOT NULL,
+                payload TEXT,
+                expires_at INTEGER NOT NULL,
+                created_at INTEGER NOT NULL,
+                attempts INTEGER NOT NULL DEFAULT 0
             );
 
             CREATE TABLE IF NOT EXISTS books (

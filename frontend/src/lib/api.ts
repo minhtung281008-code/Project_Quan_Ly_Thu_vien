@@ -14,7 +14,9 @@ import type {
   MemberCreatePayload,
   MemberRecord,
   MemberUpdatePayload,
-  RegisterPayload,
+  OtpSentResponse,
+  OtpVerifyPayload,
+  RegisterOtpPayload,
   SnapshotResponse,
 } from "@/types/library";
 
@@ -136,8 +138,29 @@ export function login(payload: LoginPayload): Promise<AuthUser> {
   });
 }
 
-export function register(payload: RegisterPayload): Promise<AuthUser> {
-  return request<AuthUser>("/api/auth/register", {
+export function requestRegisterOtp(payload: RegisterOtpPayload): Promise<OtpSentResponse> {
+  return request<OtpSentResponse>("/api/auth/register/request-otp", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function verifyRegisterOtp(payload: OtpVerifyPayload): Promise<AuthUser> {
+  return request<AuthUser>("/api/auth/register/verify-otp", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function requestLoginOtp(email: string): Promise<OtpSentResponse> {
+  return request<OtpSentResponse>("/api/auth/login/request-otp", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+export function verifyLoginOtp(payload: OtpVerifyPayload): Promise<AuthUser> {
+  return request<AuthUser>("/api/auth/login/verify-otp", {
     method: "POST",
     body: JSON.stringify(payload),
   });

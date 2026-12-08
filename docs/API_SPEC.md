@@ -6,8 +6,12 @@ Base URL mặc định: `http://127.0.0.1:8000` (Swagger UI: `/docs`).
 | Method | Endpoint | Quyền | Mô tả |
 |---|---|---|---|
 | `GET` | `/api/health` | Public | Kiểm tra trạng thái Backend & SQLite |
-| `POST` | `/api/auth/register` | Public | Đăng ký tài khoản Bạn đọc (`role = reader`) |
-| `POST` | `/api/auth/login` | Public | Đăng nhập, set cookie session `HttpOnly` |
+| `POST` | `/api/auth/register/request-otp` | Public | Kiểm tra dữ liệu đăng ký, gửi mã OTP 6 số tới Gmail (hết hạn 10 phút, chờ 60s mới gửi lại, tối đa 5 lần nhập sai) |
+| `POST` | `/api/auth/register/verify-otp` | Public | Nhập `{email, otp}` đúng thì tạo tài khoản `reader` + hồ sơ bạn đọc, set cookie session |
+| `POST` | `/api/auth/register` | Public | Đăng ký trực tiếp không OTP — bị chặn (`403`) trừ khi `OTP_REQUIRED=false` |
+| `POST` | `/api/auth/login` | Public | Đăng nhập bằng **tên đăng nhập hoặc Gmail** + mật khẩu, set cookie `HttpOnly` |
+| `POST` | `/api/auth/login/request-otp` | Public | Gửi OTP tới Gmail của tài khoản (phản hồi chung, không lộ email có tồn tại hay không) |
+| `POST` | `/api/auth/login/verify-otp` | Public | Đăng nhập không mật khẩu bằng `{email, otp}` |
 | `POST` | `/api/auth/logout` | Logged in | Đăng xuất, xóa cookie |
 | `GET` | `/api/auth/me` | Logged in | Lấy thông tin tài khoản hiện tại + `role` |
 
