@@ -46,22 +46,22 @@ export function Modal({
         aria-hidden="true"
       />
       <div
-        className={`relative z-10 w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-2xl shadow-slate-900/15`}
+        className={`relative z-10 w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto rounded-2xl border border-[#DAC1BD] bg-white p-6 shadow-2xl shadow-slate-900/15`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#DAC1BD] pb-4">
           <div>
-            <h2 id="modal-title" className="text-lg font-bold text-[#1E293B]">
+            <h2 id="modal-title" className="text-lg font-bold text-[#2E1417]">
               {title}
             </h2>
             {description ? (
-              <p className="mt-1 text-sm text-[#475569]">{description}</p>
+              <p className="mt-1 text-sm text-[#544340]">{description}</p>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#475569] transition-colors hover:bg-slate-100 hover:text-[#1E293B]"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#544340] transition-colors hover:bg-[#FFE9E9] hover:text-[#2E1417]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

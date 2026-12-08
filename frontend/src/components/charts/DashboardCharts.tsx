@@ -18,13 +18,13 @@ import { BarChart3, PieChart as PieChartIcon } from "lucide-react";
 import type { StatsCategoryPoint, StatsDailyPoint } from "@/types/library";
 
 const CATEGORY_COLORS = [
-  "#2563EB",
-  "#EA580C",
-  "#059669",
-  "#7C3AED",
-  "#0284C7",
-  "#D97706",
-  "#0F766E",
+  "#5C1D13",
+  "#37608F",
+  "#003A32",
+  "#8C5300",
+  "#793327",
+  "#1F6E4A",
+  "#BA1A1A",
 ];
 
 interface DashboardChartsProps {
@@ -39,18 +39,18 @@ export function DashboardCharts({
   return (
     <div className="grid gap-6 lg:grid-cols-12">
       {/* Borrow & Return Trend Bar Chart */}
-      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs sm:p-6 lg:col-span-7">
+      <section className="rounded-md border border-[#DAC1BD] bg-white p-5 sm:p-6 lg:col-span-7">
         <div className="mb-5 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-[#1E293B]">
+            <h2 className="font-headline text-xl font-bold text-[#2E1417]">
               Xu hướng Mượn / Trả sách
             </h2>
-            <p className="mt-0.5 text-xs text-[#475569]">
+            <p className="mt-0.5 text-xs text-[#544340]">
               Thống kê số lượt mượn mới và lượt trả theo ngày
             </p>
           </div>
           <div
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#E9EFF8] text-[#2563EB]"
+            className="flex h-10 w-10 items-center justify-center rounded-md bg-[#FFF0F0] text-[#5C1D13]"
             aria-hidden="true"
           >
             <BarChart3 className="h-5 w-5" />
@@ -58,7 +58,7 @@ export function DashboardCharts({
         </div>
 
         {dailyTrends.length === 0 ? (
-          <div className="flex h-72 items-center justify-center rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] text-sm text-[#475569]">
+          <div className="flex h-72 items-center justify-center rounded-md border border-dashed border-[#DAC1BD] bg-[#FFF8F7] text-sm text-[#544340]">
             Chưa có dữ liệu giao dịch mượn / trả để hiển thị biểu đồ.
           </div>
         ) : (
@@ -68,39 +68,39 @@ export function DashboardCharts({
                 data={dailyTrends}
                 margin={{ top: 8, right: 12, left: -12, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
+                <CartesianGrid strokeDasharray="3 3" stroke="#FFE1E2" />
                 <XAxis
                   dataKey="date"
-                  tick={{ fill: "#475569", fontSize: 12 }}
-                  axisLine={{ stroke: "#CBD5E1" }}
+                  tick={{ fill: "#544340", fontSize: 12 }}
+                  axisLine={{ stroke: "#DAC1BD" }}
                 />
                 <YAxis
                   allowDecimals={false}
-                  tick={{ fill: "#475569", fontSize: 12 }}
-                  axisLine={{ stroke: "#CBD5E1" }}
+                  tick={{ fill: "#544340", fontSize: 12 }}
+                  axisLine={{ stroke: "#DAC1BD" }}
                 />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "#FFFFFF",
-                    borderColor: "#E2E8F0",
-                    borderRadius: "12px",
+                    borderColor: "#DAC1BD",
+                    borderRadius: "8px",
                     fontSize: "12px",
-                    color: "#1E293B",
+                    color: "#2E1417",
                   }}
                 />
                 <Legend wrapperStyle={{ fontSize: "12px", paddingTop: "8px" }} />
                 <Bar
                   dataKey="borrowed"
                   name="Lượt mượn"
-                  fill="#2563EB"
-                  radius={[6, 6, 0, 0]}
+                  fill="#5C1D13"
+                  radius={[4, 4, 0, 0]}
                   maxBarSize={36}
                 />
                 <Bar
                   dataKey="returned"
                   name="Lượt trả"
-                  fill="#EA580C"
-                  radius={[6, 6, 0, 0]}
+                  fill="#37608F"
+                  radius={[4, 4, 0, 0]}
                   maxBarSize={36}
                 />
               </BarChart>
@@ -110,18 +110,18 @@ export function DashboardCharts({
       </section>
 
       {/* Book Distribution by Category Donut Chart */}
-      <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs sm:p-6 lg:col-span-5">
+      <section className="rounded-md border border-[#DAC1BD] bg-white p-5 sm:p-6 lg:col-span-5">
         <div className="mb-5 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-bold text-[#1E293B]">
+            <h2 className="font-headline text-xl font-bold text-[#2E1417]">
               Phân bố sách theo thể loại
             </h2>
-            <p className="mt-0.5 text-xs text-[#475569]">
+            <p className="mt-0.5 text-xs text-[#544340]">
               Tỷ trọng đầu sách hiện có trong thư viện
             </p>
           </div>
           <div
-            className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-[#EA580C]"
+            className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-[#5C1D13]"
             aria-hidden="true"
           >
             <PieChartIcon className="h-5 w-5" />
@@ -129,7 +129,7 @@ export function DashboardCharts({
         </div>
 
         {categories.length === 0 ? (
-          <div className="flex h-72 items-center justify-center rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] text-sm text-[#475569]">
+          <div className="flex h-72 items-center justify-center rounded-xl border border-dashed border-[#DAC1BD] bg-[#FFF8F7] text-sm text-[#544340]">
             Chưa có dữ liệu thể loại sách.
           </div>
         ) : (
@@ -156,10 +156,10 @@ export function DashboardCharts({
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "#FFFFFF",
-                    borderColor: "#E2E8F0",
+                    borderColor: "#DAC1BD",
                     borderRadius: "12px",
                     fontSize: "12px",
-                    color: "#1E293B",
+                    color: "#2E1417",
                   }}
                 />
                 <Legend

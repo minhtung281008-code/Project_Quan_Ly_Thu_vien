@@ -74,7 +74,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               ? "border-emerald-200 bg-white text-slate-800 shadow-lg shadow-emerald-950/5"
               : toast.variant === "error"
                 ? "border-red-200 bg-white text-slate-800 shadow-lg shadow-red-950/5"
-                : "border-blue-200 bg-white text-slate-800 shadow-lg shadow-blue-950/5";
+                : "border-[#DAC1BD] bg-white text-slate-800 shadow-lg shadow-blue-950/5";
 
           const icon =
             toast.variant === "success" ? (
@@ -102,7 +102,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => dismiss(toast.id)}
                 aria-label="Đóng thông báo"
-                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800"
+                className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-[#FFE9E9] hover:text-slate-800"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

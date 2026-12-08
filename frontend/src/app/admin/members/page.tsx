@@ -195,10 +195,10 @@ export default function AdminMembersPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#1E293B] sm:text-3xl">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#2E1417] sm:text-3xl">
             Quản lý Bạn đọc
           </h1>
-          <p className="mt-1 text-sm text-[#475569]">
+          <p className="mt-1 text-sm text-[#544340]">
             Quản lý hồ sơ thành viên thư viện và tra cứu lịch sử mượn trả chi tiết.
           </p>
         </div>
@@ -213,13 +213,13 @@ export default function AdminMembersPage() {
       </div>
 
       {/* Search Bar */}
-      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-2xs">
+      <div className="rounded-2xl border border-[#DAC1BD] bg-white p-4 shadow-2xs">
         <div className="relative max-w-md">
           <label htmlFor="admin-members-search" className="sr-only">
             Tìm kiếm bạn đọc
           </label>
           <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#475569]"
+            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#544340]"
             aria-hidden="true"
           />
           <input
@@ -228,14 +228,14 @@ export default function AdminMembersPage() {
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
             placeholder="Tìm theo mã bạn đọc, họ tên hoặc email..."
-            className="min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white py-2 pr-4 pl-10 text-sm text-[#1E293B] placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none"
+            className="min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white py-2 pr-4 pl-10 text-sm text-[#2E1417] placeholder:text-slate-400 focus:border-[#5C1D13] focus:outline-none"
           />
         </div>
       </div>
 
       {/* Members Table */}
       {loading ? (
-        <div className="h-64 animate-pulse rounded-2xl border border-[#E2E8F0] bg-white" />
+        <div className="h-64 animate-pulse rounded-2xl border border-[#DAC1BD] bg-white" />
       ) : members.length === 0 ? (
         <EmptyState
           icon={<Users className="h-6 w-6" />}
@@ -248,10 +248,10 @@ export default function AdminMembersPage() {
           }
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xs">
+        <div className="overflow-hidden rounded-2xl border border-[#DAC1BD] bg-white shadow-2xs">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#E2E8F0] text-left text-sm">
-              <thead className="bg-[#F8FAFC] text-xs font-bold uppercase tracking-wider text-[#475569]">
+            <table className="min-w-full divide-y divide-[#DAC1BD] text-left text-sm">
+              <thead className="bg-[#FFF8F7] text-xs font-bold uppercase tracking-wider text-[#544340]">
                 <tr>
                   <th className="px-4 py-3.5">Mã bạn đọc</th>
                   <th className="px-4 py-3.5">Họ và tên</th>
@@ -259,19 +259,19 @@ export default function AdminMembersPage() {
                   <th className="px-4 py-3.5 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0] bg-white">
+              <tbody className="divide-y divide-[#DAC1BD] bg-white">
                 {members.map((member) => (
                   <tr
                     key={member.member_id}
-                    className="transition-colors hover:bg-slate-50/80"
+                    className="transition-colors hover:bg-[#FFF0F0]/80"
                   >
-                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-bold text-[#2563EB]">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-bold text-[#5C1D13]">
                       {member.member_id}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3.5 font-bold text-[#1E293B]">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-bold text-[#2E1417]">
                       {member.name}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-[#475569]">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-[#544340]">
                       <span className="inline-flex items-center gap-1.5">
                         <Mail className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                         {member.contact}
@@ -299,7 +299,7 @@ export default function AdminMembersPage() {
                           variant="ghost"
                           size="sm"
                           onClick={() => setDeletingMember(member)}
-                          className="text-[#DC2626] hover:bg-red-50 hover:text-[#B91C1C]"
+                          className="text-[#BA1A1A] hover:bg-red-50 hover:text-[#B91C1C]"
                           icon={<Trash2 className="h-3.5 w-3.5" />}
                         >
                           Xóa
@@ -335,7 +335,7 @@ export default function AdminMembersPage() {
           ) : null}
 
           <div>
-            <label htmlFor="member-id" className="block text-sm font-semibold text-[#1E293B]">
+            <label htmlFor="member-id" className="block text-sm font-semibold text-[#2E1417]">
               Mã bạn đọc
             </label>
             <input
@@ -346,12 +346,12 @@ export default function AdminMembersPage() {
               value={form.member_id}
               onChange={(e) => setForm((prev) => ({ ...prev, member_id: e.target.value }))}
               placeholder="VD: DG003"
-              className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#1E293B] disabled:bg-slate-100 disabled:text-slate-500 focus:border-[#2563EB] focus:outline-none"
+              className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] disabled:bg-[#FFE9E9] disabled:text-slate-500 focus:border-[#5C1D13] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="member-name" className="block text-sm font-semibold text-[#1E293B]">
+            <label htmlFor="member-name" className="block text-sm font-semibold text-[#2E1417]">
               Họ và tên
             </label>
             <input
@@ -361,12 +361,12 @@ export default function AdminMembersPage() {
               value={form.name}
               onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
               placeholder="Nguyễn Văn A"
-              className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#1E293B] focus:border-[#2563EB] focus:outline-none"
+              className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="member-contact" className="block text-sm font-semibold text-[#1E293B]">
+            <label htmlFor="member-contact" className="block text-sm font-semibold text-[#2E1417]">
               Email / Số điện thoại
             </label>
             <input
@@ -376,7 +376,7 @@ export default function AdminMembersPage() {
               value={form.contact}
               onChange={(e) => setForm((prev) => ({ ...prev, contact: e.target.value }))}
               placeholder="example@domain.com"
-              className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#1E293B] focus:border-[#2563EB] focus:outline-none"
+              className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
             />
           </div>
 
@@ -400,9 +400,9 @@ export default function AdminMembersPage() {
       >
         {deletingMember ? (
           <div className="space-y-4">
-            <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-sm">
-              <p className="font-bold text-[#1E293B]">{deletingMember.name}</p>
-              <p className="mt-1 text-xs text-[#475569]">
+            <div className="rounded-xl border border-[#DAC1BD] bg-[#FFF8F7] p-4 text-sm">
+              <p className="font-bold text-[#2E1417]">{deletingMember.name}</p>
+              <p className="mt-1 text-xs text-[#544340]">
                 Mã: {deletingMember.member_id} • Liên hệ: {deletingMember.contact}
               </p>
             </div>
@@ -442,7 +442,7 @@ export default function AdminMembersPage() {
             {Array.from({ length: 3 }).map((_, idx) => (
               <div
                 key={idx}
-                className="h-24 animate-pulse rounded-xl border border-[#E2E8F0] bg-slate-50"
+                className="h-24 animate-pulse rounded-xl border border-[#DAC1BD] bg-[#FFF0F0]"
               />
             ))}
           </div>
@@ -461,10 +461,10 @@ export default function AdminMembersPage() {
               return (
                 <div
                   key={loan.loan_id}
-                  className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4"
+                  className="rounded-xl border border-[#DAC1BD] bg-[#FFF8F7] p-4"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-mono text-xs font-bold text-[#2563EB]">
+                    <span className="font-mono text-xs font-bold text-[#5C1D13]">
                       {loan.loan_id}
                     </span>
                     {loan.status === "pending" ? (
@@ -479,13 +479,13 @@ export default function AdminMembersPage() {
                       <Badge variant="primary">Đang mượn</Badge>
                     )}
                   </div>
-                  <p className="mt-2 text-sm font-bold text-[#1E293B]">
+                  <p className="mt-2 text-sm font-bold text-[#2E1417]">
                     {loan.book_title ?? `Mã sách ${loan.book_id}`}{" "}
-                    <span className="text-xs font-normal text-[#475569]">
+                    <span className="text-xs font-normal text-[#544340]">
                       ({loan.book_id})
                     </span>
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#475569]">
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#544340]">
                     <span>Mượn: {formatDateVn(loan.borrow_date)}</span>
                     <span>Hạn trả: {formatDateVn(loan.due_date)}</span>
                     {loan.return_date ? (
@@ -493,7 +493,7 @@ export default function AdminMembersPage() {
                     ) : null}
                   </div>
                   {fine > 0 ? (
-                    <p className="mt-2 text-xs font-bold text-[#DC2626]">
+                    <p className="mt-2 text-xs font-bold text-[#BA1A1A]">
                       Tiền phạt: {formatVnd(fine)}
                     </p>
                   ) : null}

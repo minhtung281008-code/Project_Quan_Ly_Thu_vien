@@ -3,12 +3,12 @@ import { AuthProvider } from "@/components/providers/AuthProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
 import "./globals.css";
 
-const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "LibraFlow";
+const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME ?? "Thư Viện Số";
 
 export const metadata: Metadata = {
-  title: `${APP_NAME} — Hệ Thống Quản Lý Thư Viện Hiện Đại`,
+  title: `${APP_NAME} — Trung tâm Học liệu`,
   description:
-    "Nền tảng tra cứu kho sách, đặt mượn trực tuyến và quản trị thư viện toàn diện dành cho Bạn đọc và Thủ thư.",
+    "Hệ thống quản lý thư viện số, tra cứu kho học liệu, đặt mượn trực tuyến và điều hành lưu hành dành cho Độc giả và Thủ thư.",
 };
 
 export default function RootLayout({
@@ -26,11 +26,11 @@ export default function RootLayout({
           crossOrigin="anonymous"
         />
         <link
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Gentium+Book+Plus:wght@400;700&family=Spline+Sans+Mono:wght@400;500&family=Ubuntu:wght@400;500;700&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-[#F8FAFC] text-[#1E293B] antialiased selection:bg-blue-100 selection:text-blue-900">
+      <body className="min-h-screen bg-[#FFF8F7] text-[#2E1417] antialiased selection:bg-[#FFE1E2] selection:text-[#5C1D13]">
         <ToastProvider>
           <AuthProvider>{children}</AuthProvider>
         </ToastProvider>

@@ -1,46 +1,64 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
-  ArrowRight,
-  BookMarked,
+  BookmarkCheck,
+  BookOpen,
   Clock,
   DatabaseBackup,
   Download,
+  Inbox,
+  Mail,
   RefreshCw,
-  Users,
-  Wallet,
+  Undo2,
 } from "lucide-react";
-import { ApiError, downloadExportCsv, getStats, triggerSnapshot } from "@/lib/api";
-import { formatVnd } from "@/lib/format";
-import type { DashboardStats } from "@/types/library";
+import {
+  ApiError,
+  approveLoan,
+  downloadExportCsv,
+  getLoans,
+  getStats,
+  returnLoan,
+  triggerSnapshot,
+} from "@/lib/api";
+import { formatDateVn, formatVnd } from "@/lib/format";
+import type { DashboardStats, LoanRecord } from "@/types/library";
 import { useToast } from "@/components/providers/ToastProvider";
 import { DashboardCharts } from "@/components/charts/DashboardCharts";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+
+type QuickFilter = "all" | "active" | "overdue" | "returned";
 
 export default function AdminDashboardPage() {
   const toast = useToast();
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [loans, setLoans] = useState<LoanRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [filter, setFilter] = useState<QuickFilter>("all");
+  const [busyLoanId, setBusyLoanId] = useState<string | null>(null);
   const [exportingCsv, setExportingCsv] = useState<boolean>(false);
   const [snapshotting, setSnapshotting] = useState<boolean>(false);
 
-  const loadStats = useCallback(async () => {
+  const loadAll = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const data = await getStats();
-      setStats(data);
+      const [statsData, loansData] = await Promise.all([
+        getStats(),
+        getLoans("all"),
+      ]);
+      setStats(statsData);
+      setLoans(loansData);
     } catch (err) {
       const msg =
         err instanceof ApiError
           ? err.detail
-          : "Không thể tải dữ liệu thống kê tổng quan.";
+          : "Không thể tải dữ liệu bảng điều khiển tổng quan.";
       setErrorMsg(msg);
     } finally {
       setLoading(false);
@@ -48,21 +66,73 @@ export default function AdminDashboardPage() {
   }, []);
 
   useEffect(() => {
-    void loadStats();
-  }, [loadStats]);
+    void loadAll();
+  }, [loadAll]);
+
+  const isOverdue = (l: LoanRecord): boolean =>
+    l.status === "active" && (l.overdue_days ?? 0) > 0;
+
+  const filteredLoans = useMemo(() => {
+    const base = loans.filter((l) => l.status !== "rejected");
+    if (filter === "all") return base.slice(0, 8);
+    if (filter === "overdue") return base.filter(isOverdue).slice(0, 8);
+    return base.filter((l) => l.status === filter).slice(0, 8);
+  }, [loans, filter]);
+
+  const overdueLoans = useMemo(
+    () => loans.filter(isOverdue).slice(0, 4),
+    [loans]
+  );
+
+  const pendingLoans = useMemo(
+    () => loans.filter((l) => l.status === "pending").slice(0, 4),
+    [loans]
+  );
+
+  const handleQuickReturn = async (loanId: string) => {
+    setBusyLoanId(loanId);
+    try {
+      const res = await returnLoan(loanId);
+      const fineNote =
+        res.fine > 0 ? ` Phí quá hạn: ${formatVnd(res.fine)}.` : "";
+      toast.success("Đã ghi nhận trả sách", `Phiếu ${loanId} đã hoàn tất.${fineNote}`);
+      await loadAll();
+    } catch (err) {
+      toast.error(
+        "Không thể trả sách",
+        err instanceof ApiError ? err.detail : "Vui lòng thử lại."
+      );
+    } finally {
+      setBusyLoanId(null);
+    }
+  };
+
+  const handleQuickApprove = async (loanId: string) => {
+    setBusyLoanId(loanId);
+    try {
+      await approveLoan(loanId);
+      toast.success("Đã duyệt & giao sách", `Phiếu ${loanId} đã chuyển sang Đang mượn.`);
+      await loadAll();
+    } catch (err) {
+      toast.error(
+        "Không thể duyệt phiếu",
+        err instanceof ApiError ? err.detail : "Vui lòng thử lại."
+      );
+    } finally {
+      setBusyLoanId(null);
+    }
+  };
 
   const handleExportCsv = async () => {
     setExportingCsv(true);
     try {
       await downloadExportCsv();
-      toast.success(
-        "Đã xuất báo cáo CSV",
-        "Tệp báo cáo thư viện đã được tải xuống máy của bạn."
-      );
+      toast.success("Đã xuất báo cáo ngày", "Tệp CSV đã được tải xuống.");
     } catch (err) {
-      const msg =
-        err instanceof ApiError ? err.detail : "Xuất báo cáo CSV thất bại.";
-      toast.error("Lỗi xuất CSV", msg);
+      toast.error(
+        "Lỗi xuất báo cáo",
+        err instanceof ApiError ? err.detail : "Không thể tải CSV."
+      );
     } finally {
       setExportingCsv(false);
     }
@@ -71,49 +141,52 @@ export default function AdminDashboardPage() {
   const handleSnapshot = async () => {
     setSnapshotting(true);
     try {
-      const result = await triggerSnapshot();
+      const res = await triggerSnapshot();
       toast.success(
-        "Đã xuất Snapshot (.txt / .dat)",
-        result.message ??
-          "Dữ liệu đã được đồng bộ ra data/books.txt và data/loans.dat."
+        "Đã sao lưu Snapshot",
+        res.message ?? "Đã xuất data/books.txt và data/loans.dat."
       );
     } catch (err) {
-      const msg =
-        err instanceof ApiError
-          ? err.detail
-          : "Không thể xuất snapshot dữ liệu.";
-      toast.error("Lỗi sao lưu Snapshot", msg);
+      toast.error(
+        "Lỗi sao lưu",
+        err instanceof ApiError ? err.detail : "Không thể xuất snapshot."
+      );
     } finally {
       setSnapshotting(false);
     }
   };
 
+  const todayLabel = new Intl.DateTimeFormat("vi-VN", {
+    weekday: "long",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(new Date());
+
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      {/* Stitch Editorial Page Header */}
+      <section className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#1E293B] sm:text-3xl">
-            Tổng quan Thư viện
+          <h1 className="font-display text-[28px] font-bold leading-tight text-[#2E1417] lg:text-[40px] lg:leading-[48px]">
+            Bảng điều khiển tổng quan
           </h1>
-          <p className="mt-1 text-sm text-[#475569]">
-            Theo dõi chỉ số vận hành, biểu đồ mượn trả và xuất báo cáo định kỳ.
+          <p className="mt-1 text-sm text-[#544340]">
+            {todayLabel} · Kho lưu hành trung tâm · Trung tâm Học liệu
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
-            size="md"
             loading={exportingCsv}
             onClick={() => void handleExportCsv()}
-            icon={<Download className="h-4 w-4" />}
+            icon={<Download className="h-4 w-4 text-[#544340]" />}
           >
-            Xuất báo cáo CSV
+            Xuất báo cáo ngày
           </Button>
           <Button
             variant="secondary"
-            size="md"
             loading={snapshotting}
             onClick={() => void handleSnapshot()}
             icon={<DatabaseBackup className="h-4 w-4" />}
@@ -121,160 +194,377 @@ export default function AdminDashboardPage() {
             Snapshot .txt / .dat
           </Button>
           <Button
-            variant="primary"
-            size="md"
-            onClick={() => void loadStats()}
+            variant="ghost"
+            onClick={() => void loadAll()}
+            aria-label="Làm mới dữ liệu"
             icon={<RefreshCw className="h-4 w-4" />}
-          >
-            Làm mới
-          </Button>
+          />
         </div>
-      </div>
+      </section>
 
-      {loading ? (
-        <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-36 animate-pulse rounded-2xl border border-[#E2E8F0] bg-white p-5"
-              />
-            ))}
-          </div>
-          <div className="h-80 animate-pulse rounded-2xl border border-[#E2E8F0] bg-white" />
-        </div>
-      ) : errorMsg || !stats ? (
+      {errorMsg ? (
         <EmptyState
-          icon={<RefreshCw className="h-6 w-6" />}
-          title="Chưa thể tải thống kê Dashboard"
-          description={errorMsg ?? "Dữ liệu thống kê hiện chưa sẵn sàng."}
+          icon={<Clock className="h-6 w-6" />}
+          title="Không thể tải dữ liệu tổng quan"
+          description={errorMsg}
           action={
-            <Button variant="primary" onClick={() => void loadStats()}>
-              Thử tải lại
+            <Button variant="primary" onClick={() => void loadAll()}>
+              Thử lại
             </Button>
           }
         />
+      ) : loading || !stats ? (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-28 animate-pulse rounded-md border border-[#DAC1BD] bg-white p-5"
+            />
+          ))}
+        </div>
       ) : (
         <>
-          {/* 4 KPI Cards */}
+          {/* 4 Stitch KPI Cards */}
           <section
-            aria-label="Chỉ số tổng quan"
-            className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+            aria-label="Chỉ số vận hành trong ngày"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
           >
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs transition-shadow hover:shadow-md">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-bold uppercase tracking-wide text-[#475569]">
-                  Đầu sách & Bản khả dụng
-                </p>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#2563EB]">
-                  <BookMarked className="h-5 w-5" aria-hidden="true" />
+            <article className="flex flex-col justify-between gap-3 rounded-md border border-[#DAC1BD] bg-white p-5">
+              <header className="flex items-center justify-between gap-2">
+                <h2 className="font-sans text-sm font-medium text-[#544340]">
+                  Đang được mượn
+                </h2>
+                <BookOpen className="h-5 w-5 text-[#37608F]" aria-hidden="true" />
+              </header>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-headline text-[28px] font-bold tabular-nums text-[#2E1417]">
+                  {stats.active_loans.toLocaleString("vi-VN")}
+                </span>
+                <span className="text-xs font-medium tabular-nums text-[#1F6E4A]">
+                  {stats.available_copies}/{stats.total_copies} bản sẵn sàng
                 </span>
               </div>
-              <p className="mt-3 text-3xl font-extrabold text-[#1E293B]">
-                {stats.total_books}
-              </p>
-              <p className="mt-1.5 text-xs font-medium text-[#475569]">
-                Khả dụng{" "}
-                <span className="font-bold text-emerald-700">
-                  {stats.available_copies}
-                </span>{" "}
-                / {stats.total_copies} bản sách
-              </p>
+            </article>
+
+            <article className="flex flex-col justify-between gap-3 rounded-md border border-[#DAC1BD] bg-white p-5">
+              <header className="flex items-center justify-between gap-2">
+                <h2 className="font-sans text-sm font-medium text-[#544340]">
+                  Tổng đầu sách &amp; Độc giả
+                </h2>
+                <Undo2 className="h-5 w-5 text-[#003A32]" aria-hidden="true" />
+              </header>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-headline text-[28px] font-bold tabular-nums text-[#2E1417]">
+                  {stats.total_books.toLocaleString("vi-VN")}
+                </span>
+                <span className="text-xs font-medium tabular-nums text-[#544340]">
+                  {stats.total_members} thẻ độc giả
+                </span>
+              </div>
+            </article>
+
+            <article className="flex flex-col justify-between gap-3 rounded-md border border-[#DAC1BD] bg-white p-5">
+              <header className="flex items-center justify-between gap-2">
+                <h2 className="font-sans text-sm font-medium text-[#544340]">
+                  Quá hạn cần nhắc
+                </h2>
+                <Clock className="h-5 w-5 text-[#BA1A1A]" aria-hidden="true" />
+              </header>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-headline text-[28px] font-bold tabular-nums text-[#BA1A1A]">
+                  {stats.overdue_loans.toLocaleString("vi-VN")}
+                </span>
+                <span className="text-xs font-medium tabular-nums text-[#BA1A1A]">
+                  Phạt: {formatVnd((stats.estimated_fine ?? 0) + (stats.collected_fine ?? 0))}
+                </span>
+              </div>
+            </article>
+
+            <article className="flex flex-col justify-between gap-3 rounded-md border border-[#DAC1BD] bg-white p-5">
+              <header className="flex items-center justify-between gap-2">
+                <h2 className="font-sans text-sm font-medium text-[#544340]">
+                  Đặt trước chờ nhận
+                </h2>
+                <BookmarkCheck className="h-5 w-5 text-[#5C1D13]" aria-hidden="true" />
+              </header>
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-headline text-[28px] font-bold tabular-nums text-[#2E1417]">
+                  {stats.pending_loans.toLocaleString("vi-VN")}
+                </span>
+                <span className="text-xs font-medium text-[#544340]">
+                  Chờ duyệt tại quầy
+                </span>
+              </div>
+            </article>
+          </section>
+
+          {/* Stitch Asymmetric 8 / 4 Workspace */}
+          <section className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+            {/* Left 8 Cols: Recent Circulation Table */}
+            <div className="flex min-w-0 flex-col gap-4 xl:col-span-8">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="font-headline text-[22px] font-bold text-[#2E1417]">
+                  Hoạt động mượn trả gần đây
+                </h2>
+
+                <div
+                  className="flex flex-wrap items-center gap-1.5"
+                  role="tablist"
+                  aria-label="Lọc theo trạng thái"
+                >
+                  {(
+                    [
+                      { key: "all", label: "Tất cả" },
+                      { key: "active", label: "Đang mượn" },
+                      { key: "overdue", label: "Quá hạn" },
+                      { key: "returned", label: "Đã trả" },
+                    ] as const
+                  ).map((chip) => (
+                    <button
+                      key={chip.key}
+                      type="button"
+                      onClick={() => setFilter(chip.key)}
+                      className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-100 ${
+                        filter === chip.key
+                          ? "bg-[#5C1D13] text-white"
+                          : "border border-[#DAC1BD] bg-white text-[#544340] hover:bg-[#FFF0F0]"
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="overflow-hidden rounded-md border border-[#DAC1BD] bg-white">
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[680px] border-collapse text-left">
+                    <thead className="border-b border-[#DAC1BD] bg-[#FFF0F0]">
+                      <tr>
+                        <th className="px-4 py-3.5 text-xs font-medium uppercase tracking-wider text-[#544340]">
+                          Đầu sách
+                        </th>
+                        <th className="px-4 py-3.5 text-xs font-medium uppercase tracking-wider text-[#544340]">
+                          Độc giả
+                        </th>
+                        <th className="px-4 py-3.5 text-xs font-medium uppercase tracking-wider text-[#544340]">
+                          Hạn trả
+                        </th>
+                        <th className="px-4 py-3.5 text-xs font-medium uppercase tracking-wider text-[#544340]">
+                          Trạng thái
+                        </th>
+                        <th className="px-4 py-3.5 text-right text-xs font-medium uppercase tracking-wider text-[#544340]">
+                          Thao tác
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#DAC1BD]">
+                      {filteredLoans.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={5}
+                            className="px-4 py-10 text-center text-sm text-[#544340]"
+                          >
+                            Chưa có giao dịch nào phù hợp bộ lọc.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredLoans.map((loan) => (
+                          <tr
+                            key={loan.loan_id}
+                            className="transition-colors duration-100 hover:bg-[#FFF0F0]"
+                          >
+                            <td className="px-4 py-3.5">
+                              <div className="text-[15px] font-medium text-[#2E1417]">
+                                {loan.book_title ?? loan.book_id}
+                              </div>
+                              <div className="font-mono text-xs tabular-nums text-[#544340]">
+                                {loan.book_id} · {loan.loan_id}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3.5">
+                              <div className="text-sm text-[#2E1417]">
+                                {loan.member_name ?? loan.member_id}
+                              </div>
+                              <div className="font-mono text-xs tabular-nums text-[#544340]">
+                                {loan.member_id}
+                              </div>
+                            </td>
+                            <td
+                              className={`font-mono px-4 py-3.5 text-[13px] tabular-nums ${
+                                isOverdue(loan)
+                                  ? "text-[#BA1A1A]"
+                                  : "text-[#2E1417]"
+                              }`}
+                            >
+                              {formatDateVn(loan.due_date)}
+                            </td>
+                            <td className="px-4 py-3.5">
+                              {isOverdue(loan) ? (
+                                <Badge variant="danger">
+                                  Quá hạn {loan.overdue_days ?? 0} ngày
+                                </Badge>
+                              ) : loan.status === "returned" ? (
+                                <Badge variant="success">Đã trả</Badge>
+                              ) : loan.status === "pending" ? (
+                                <Badge variant="warning">Chờ duyệt</Badge>
+                              ) : (
+                                <Badge variant="primary">Đang mượn</Badge>
+                              )}
+                            </td>
+                            <td className="px-4 py-3.5 text-right">
+                              {loan.status === "active" ? (
+                                <button
+                                  type="button"
+                                  disabled={busyLoanId === loan.loan_id}
+                                  onClick={() => void handleQuickReturn(loan.loan_id)}
+                                  className="cursor-pointer rounded-md border border-[#DAC1BD] bg-white px-3 py-1.5 text-xs font-medium text-[#2E1417] transition-colors hover:bg-[#FFE9E9] disabled:opacity-50"
+                                >
+                                  Trả sách
+                                </button>
+                              ) : loan.status === "pending" ? (
+                                <button
+                                  type="button"
+                                  disabled={busyLoanId === loan.loan_id}
+                                  onClick={() => void handleQuickApprove(loan.loan_id)}
+                                  className="cursor-pointer rounded-md bg-[#FFF0F0] px-3 py-1.5 text-xs font-medium text-[#5C1D13] transition-colors hover:bg-[#FFE9E9] disabled:opacity-50"
+                                >
+                                  Duyệt giao
+                                </button>
+                              ) : (
+                                <Link
+                                  href="/admin/loans"
+                                  className="rounded-md px-3 py-1.5 text-xs font-medium text-[#37608F] hover:bg-[#FFF0F0]"
+                                >
+                                  Xem phiếu
+                                </Link>
+                              )}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
 
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs transition-shadow hover:shadow-md">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-bold uppercase tracking-wide text-[#475569]">
-                  Bạn đọc hoạt động
-                </p>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-50 text-sky-600">
-                  <Users className="h-5 w-5" aria-hidden="true" />
-                </span>
-              </div>
-              <p className="mt-3 text-3xl font-extrabold text-[#1E293B]">
-                {stats.total_members}
-              </p>
-              <p className="mt-1.5 text-xs font-medium text-[#475569]">
-                Hồ sơ bạn đọc đang hoạt động
-              </p>
-            </div>
+            {/* Right 4 Cols: Alerts & Pickup Queue */}
+            <div className="flex flex-col gap-6 xl:col-span-4">
+              {/* Card 1: Overdue Reminders */}
+              <article className="flex flex-col gap-4 rounded-md border border-[#DAC1BD] bg-white p-6">
+                <header className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-sans text-lg font-bold text-[#2E1417]">
+                      Cần gửi nhắc hạn
+                    </h2>
+                    <p className="text-sm text-[#544340]">
+                      Phiếu quá hạn ưu tiên liên hệ
+                    </p>
+                  </div>
+                  <Mail className="h-5 w-5 text-[#BA1A1A]" aria-hidden="true" />
+                </header>
 
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs transition-shadow hover:shadow-md">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-bold uppercase tracking-wide text-[#475569]">
-                  Đang mượn / Quá hạn
-                </p>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                  <Clock className="h-5 w-5" aria-hidden="true" />
-                </span>
-              </div>
-              <div className="mt-3 flex items-baseline gap-2">
-                <p className="text-3xl font-extrabold text-[#1E293B]">
-                  {stats.active_loans}
-                </p>
-                <span className="text-sm font-bold text-[#DC2626]">
-                  ({stats.overdue_loans} quá hạn)
-                </span>
-              </div>
-              <p className="mt-1.5 text-xs font-medium text-[#475569]">
-                Có{" "}
-                <span className="font-bold text-[#EA580C]">
-                  {stats.pending_loans}
-                </span>{" "}
-                yêu cầu chờ duyệt
-              </p>
-            </div>
+                {overdueLoans.length === 0 ? (
+                  <p className="rounded-md bg-[#FFF8F7] px-3 py-4 text-center text-xs text-[#544340]">
+                    Hiện không có phiếu mượn quá hạn.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-[#DAC1BD]">
+                    {overdueLoans.map((item) => (
+                      <li
+                        key={item.loan_id}
+                        className="flex items-center justify-between gap-3 py-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-[15px] font-medium text-[#2E1417]">
+                            {item.member_name ?? item.member_id}
+                          </div>
+                          <div className="truncate text-xs text-[#544340]">
+                            {item.book_title ?? item.book_id} · Quá{" "}
+                            {item.overdue_days ?? 0} ngày
+                          </div>
+                        </div>
+                        <Link
+                          href="/admin/loans"
+                          className="shrink-0 rounded-md border border-[#DAC1BD] px-2.5 py-1 text-xs font-medium text-[#5C1D13] hover:bg-[#FFF0F0]"
+                        >
+                          Xử lý
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
-            <div className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs transition-shadow hover:shadow-md">
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-bold uppercase tracking-wide text-[#475569]">
-                  Tiền phạt thu & Dự kiến
-                </p>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-[#EA580C]">
-                  <Wallet className="h-5 w-5" aria-hidden="true" />
-                </span>
-              </div>
-              <p className="mt-3 text-3xl font-extrabold text-[#1E293B]">
-                {formatVnd(stats.collected_fine)}
-              </p>
-              <p className="mt-1.5 text-xs font-medium text-[#475569]">
-                Dự kiến quá hạn:{" "}
-                <span className="font-bold text-[#DC2626]">
-                  {formatVnd(stats.estimated_fine)}
-                </span>
-              </p>
+                <footer className="flex justify-end border-t border-[#DAC1BD] pt-3">
+                  <Link
+                    href="/admin/loans"
+                    className="rounded-md px-3 py-1.5 text-sm font-medium text-[#37608F] hover:bg-[#FFF0F0]"
+                  >
+                    Quản lý quá hạn ({stats.overdue_loans})
+                  </Link>
+                </footer>
+              </article>
+
+              {/* Card 2: Counter Pickup Queue */}
+              <article className="flex flex-col gap-4 rounded-md border border-[#DAC1BD] bg-white p-6">
+                <header className="flex items-center justify-between gap-2">
+                  <div>
+                    <h2 className="font-sans text-lg font-bold text-[#2E1417]">
+                      Đặt trước chờ nhận
+                    </h2>
+                    <p className="text-sm text-[#544340]">
+                      Yêu cầu đặt mượn từ Cổng độc giả
+                    </p>
+                  </div>
+                  <Inbox className="h-5 w-5 text-[#37608F]" aria-hidden="true" />
+                </header>
+
+                {pendingLoans.length === 0 ? (
+                  <p className="rounded-md bg-[#FFF8F7] px-3 py-4 text-center text-xs text-[#544340]">
+                    Không có yêu cầu đặt trước nào đang chờ duyệt.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-[#DAC1BD]">
+                    {pendingLoans.map((item) => (
+                      <li
+                        key={item.loan_id}
+                        className="flex items-center justify-between gap-3 py-3"
+                      >
+                        <div className="min-w-0">
+                          <div className="truncate text-[15px] font-medium text-[#2E1417]">
+                            {item.book_title ?? item.book_id}
+                          </div>
+                          <div className="font-mono truncate text-xs tabular-nums text-[#544340]">
+                            {item.member_id} · {item.loan_id}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={busyLoanId === item.loan_id}
+                          onClick={() => void handleQuickApprove(item.loan_id)}
+                          className="shrink-0 cursor-pointer rounded-md bg-[#FFF0F0] px-2.5 py-1 text-xs font-medium text-[#5C1D13] hover:bg-[#FFE9E9]"
+                        >
+                          Giao sách
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <footer className="flex justify-end border-t border-[#DAC1BD] pt-3">
+                  <Link
+                    href="/admin/loans"
+                    className="rounded-md px-3 py-1.5 text-sm font-medium text-[#37608F] hover:bg-[#FFF0F0]"
+                  >
+                    Xem toàn bộ ({stats.pending_loans})
+                  </Link>
+                </footer>
+              </article>
             </div>
           </section>
 
-          {/* Pending / Overdue Action Banner */}
-          {stats.pending_loans > 0 || stats.overdue_loans > 0 ? (
-            <div className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/75 px-5 py-4 sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3">
-                <AlertTriangle
-                  className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
-                  aria-hidden="true"
-                />
-                <div className="text-sm text-amber-950">
-                  <p className="font-bold">Cần xử lý ngay hôm nay</p>
-                  <p className="text-xs text-amber-900">
-                    Hiện có {stats.pending_loans} yêu cầu đặt mượn đang chờ duyệt và{" "}
-                    {stats.overdue_loans} phiếu mượn đã quá hạn.
-                  </p>
-                </div>
-              </div>
-              <Link href="/admin/loans">
-                <Button
-                  variant="accent"
-                  size="sm"
-                  icon={<ArrowRight className="h-4 w-4" />}
-                >
-                  Xử lý phiếu mượn
-                </Button>
-              </Link>
-            </div>
-          ) : null}
-
-          {/* Charts */}
+          {/* Recharts Analytics */}
           <DashboardCharts
             dailyTrends={stats.daily_trends ?? []}
             categories={stats.categories ?? []}

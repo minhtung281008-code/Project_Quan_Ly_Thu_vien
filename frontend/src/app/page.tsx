@@ -125,26 +125,26 @@ export default function ReaderPortalPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8FAFC]">
+    <div className="flex min-h-screen flex-col bg-[#FFF8F7]">
       <Navbar />
 
       <main className="flex-1">
         {/* Editorial Hero Section */}
-        <section className="relative overflow-hidden border-b border-[#E2E8F0] bg-gradient-to-br from-[#EFF6FF] via-white to-[#FFF7ED]">
+        <section className="relative overflow-hidden border-b border-[#DAC1BD] bg-gradient-to-br from-[#EFF6FF] via-white to-[#FFF7ED]">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
             <div className="grid items-center gap-10 lg:grid-cols-12">
               <div className="lg:col-span-7">
-                <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/90 px-3.5 py-1.5 text-xs font-bold text-[#2563EB] shadow-2xs">
+                <div className="inline-flex items-center gap-2 rounded-full border border-[#DAC1BD] bg-white/90 px-3.5 py-1.5 text-xs font-bold text-[#5C1D13] shadow-2xs">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   Thư viện số LibraFlow V2
                 </div>
 
-                <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-[#1E293B] sm:text-4xl lg:text-5xl lg:leading-[1.15]">
+                <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-[#2E1417] sm:text-4xl lg:text-5xl lg:leading-[1.15]">
                   Khám phá kho tri thức &{" "}
-                  <span className="text-[#2563EB]">đặt mượn sách</span> chỉ trong vài giây
+                  <span className="text-[#5C1D13]">đặt mượn sách</span> chỉ trong vài giây
                 </h1>
 
-                <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#475569] sm:text-lg">
+                <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#544340] sm:text-lg">
                   Tra cứu đầu sách theo thời gian thực, kiểm tra số bản khả dụng, gửi
                   yêu cầu đặt mượn trực tuyến và theo dõi hạn trả minh bạch.
                 </p>
@@ -156,7 +156,7 @@ export default function ReaderPortalPage() {
                       Tìm kiếm sách theo tên, tác giả, mã sách hoặc thể loại
                     </label>
                     <Search
-                      className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-[#475569]"
+                      className="pointer-events-none absolute top-1/2 left-4 h-5 w-5 -translate-y-1/2 text-[#544340]"
                       aria-hidden="true"
                     />
                     <input
@@ -165,12 +165,12 @@ export default function ReaderPortalPage() {
                       value={searchText}
                       onChange={(e) => setSearchText(e.target.value)}
                       placeholder="Tìm tên sách, tác giả, mã sách (vd: Python, B001)..."
-                      className="min-h-[52px] w-full rounded-2xl border border-[#CBD5E1] bg-white pr-4 pl-12 text-sm text-[#1E293B] shadow-sm placeholder:text-slate-400 transition-colors focus:border-[#2563EB] focus:outline-none"
+                      className="min-h-[52px] w-full rounded-2xl border border-[#CBD5E1] bg-white pr-4 pl-12 text-sm text-[#2E1417] shadow-sm placeholder:text-slate-400 transition-colors focus:border-[#5C1D13] focus:outline-none"
                     />
                   </div>
                   <a
                     href="#catalog"
-                    className="inline-flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#EA580C] px-6 text-sm font-bold text-white shadow-sm shadow-orange-600/20 transition-colors hover:bg-[#C2410C]"
+                    className="inline-flex min-h-[52px] cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#5C1D13] px-6 text-sm font-bold text-white shadow-sm shadow-orange-600/20 transition-colors hover:bg-[#793327]"
                   >
                     Khám phá kho sách
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -181,29 +181,29 @@ export default function ReaderPortalPage() {
               {/* Glassmorphic Feature Highlights */}
               <div className="grid gap-4 sm:grid-cols-2 lg:col-span-5">
                 <div className="glass-hero-card rounded-2xl p-5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-[#2563EB]">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-100 text-[#5C1D13]">
                     <Library className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <p className="mt-4 text-2xl font-extrabold text-[#1E293B]">
+                  <p className="mt-4 text-2xl font-extrabold text-[#2E1417]">
                     {books.length}
                   </p>
-                  <p className="mt-0.5 text-sm font-semibold text-[#475569]">
+                  <p className="mt-0.5 text-sm font-semibold text-[#544340]">
                     Đầu sách đang hiển thị
                   </p>
-                  <p className="mt-1 text-xs text-[#475569]">
+                  <p className="mt-1 text-xs text-[#544340]">
                     {totalAvailableCopies} bản sách sẵn sàng cho mượn
                   </p>
                 </div>
 
                 <div className="glass-hero-card rounded-2xl p-5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-[#EA580C]">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-[#5C1D13]">
                     <Clock className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <p className="mt-4 text-2xl font-extrabold text-[#1E293B]">14 ngày</p>
-                  <p className="mt-0.5 text-sm font-semibold text-[#475569]">
+                  <p className="mt-4 text-2xl font-extrabold text-[#2E1417]">14 ngày</p>
+                  <p className="mt-0.5 text-sm font-semibold text-[#544340]">
                     Thời hạn mượn tiêu chuẩn
                   </p>
-                  <p className="mt-1 text-xs text-[#475569]">
+                  <p className="mt-1 text-xs text-[#544340]">
                     Hỗ trợ gia hạn trực tuyến thêm +7 ngày
                   </p>
                 </div>
@@ -215,10 +215,10 @@ export default function ReaderPortalPage() {
                         <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                       </div>
                       <div>
-                        <p className="text-sm font-bold text-[#1E293B]">
+                        <p className="text-sm font-bold text-[#2E1417]">
                           Quy trình mượn trả minh bạch
                         </p>
-                        <p className="text-xs text-[#475569]">
+                        <p className="text-xs text-[#544340]">
                           Tối đa 3 phiếu đang mở / bạn đọc • Phí quá hạn 5.000đ / ngày
                         </p>
                       </div>
@@ -234,10 +234,10 @@ export default function ReaderPortalPage() {
         <section id="catalog" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div>
-              <h2 className="text-2xl font-extrabold tracking-tight text-[#1E293B]">
+              <h2 className="text-2xl font-extrabold tracking-tight text-[#2E1417]">
                 Danh mục sách thư viện
               </h2>
-              <p className="mt-1 text-sm text-[#475569]">
+              <p className="mt-1 text-sm text-[#544340]">
                 Lọc theo thể loại, tình trạng còn bản hoặc sắp xếp theo nhu cầu của bạn.
               </p>
             </div>
@@ -250,14 +250,14 @@ export default function ReaderPortalPage() {
                 </label>
                 <div className="relative">
                   <Filter
-                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#475569]"
+                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#544340]"
                     aria-hidden="true"
                   />
                   <select
                     id="catalog-category"
                     value={selectedCategory}
                     onChange={(e) => setSelectedCategory(e.target.value)}
-                    className="min-h-[42px] cursor-pointer rounded-xl border border-[#CBD5E1] bg-white py-2 pr-8 pl-9 text-sm font-medium text-[#1E293B] focus:border-[#2563EB] focus:outline-none"
+                    className="min-h-[42px] cursor-pointer rounded-xl border border-[#CBD5E1] bg-white py-2 pr-8 pl-9 text-sm font-medium text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
                   >
                     <option value="">Tất cả thể loại</option>
                     {categories.map((cat) => (
@@ -284,7 +284,7 @@ export default function ReaderPortalPage() {
                     setSortBy(field);
                     setSortOrder(ord);
                   }}
-                  className="min-h-[42px] cursor-pointer rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm font-medium text-[#1E293B] focus:border-[#2563EB] focus:outline-none"
+                  className="min-h-[42px] cursor-pointer rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2 text-sm font-medium text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
                 >
                   <option value="title:asc">Tên sách (A → Z)</option>
                   <option value="title:desc">Tên sách (Z → A)</option>
@@ -294,12 +294,12 @@ export default function ReaderPortalPage() {
                 </select>
               </div>
 
-              <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm font-semibold text-[#1E293B] select-none hover:bg-slate-50">
+              <label className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm font-semibold text-[#2E1417] select-none hover:bg-[#FFF0F0]">
                 <input
                   type="checkbox"
                   checked={onlyAvailable}
                   onChange={(e) => setOnlyAvailable(e.target.checked)}
-                  className="h-4 w-4 cursor-pointer rounded border-slate-300 text-[#2563EB] focus:ring-[#2563EB]"
+                  className="h-4 w-4 cursor-pointer rounded border-slate-300 text-[#5C1D13] focus:ring-[#5C1D13]"
                 />
                 Chỉ sách còn bản
               </label>
@@ -313,12 +313,12 @@ export default function ReaderPortalPage() {
                 {Array.from({ length: 6 }).map((_, index) => (
                   <div
                     key={index}
-                    className="h-64 animate-pulse rounded-2xl border border-[#E2E8F0] bg-white p-5"
+                    className="h-64 animate-pulse rounded-2xl border border-[#DAC1BD] bg-white p-5"
                   >
                     <div className="h-6 w-24 rounded-full bg-slate-200" />
                     <div className="mt-4 h-6 w-3/4 rounded-lg bg-slate-200" />
-                    <div className="mt-2 h-4 w-1/2 rounded-lg bg-slate-100" />
-                    <div className="mt-10 h-10 w-full rounded-xl bg-slate-100" />
+                    <div className="mt-2 h-4 w-1/2 rounded-lg bg-[#FFE9E9]" />
+                    <div className="mt-10 h-10 w-full rounded-xl bg-[#FFE9E9]" />
                   </div>
                 ))}
               </div>
@@ -363,7 +363,7 @@ export default function ReaderPortalPage() {
                   return (
                     <article
                       key={book.book_id}
-                      className="group flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-md"
+                      className="group flex flex-col justify-between rounded-2xl border border-[#DAC1BD] bg-white p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[#DAC1BD] hover:shadow-md"
                     >
                       <div>
                         <div className="flex items-start justify-between gap-3">
@@ -383,19 +383,19 @@ export default function ReaderPortalPage() {
                         </div>
 
                         <div className="mt-4">
-                          <div className="flex items-center gap-2 text-xs font-semibold text-[#475569]">
-                            <span className="rounded-md bg-[#E9EFF8] px-2 py-0.5 font-mono text-[#1E3A8A]">
+                          <div className="flex items-center gap-2 text-xs font-semibold text-[#544340]">
+                            <span className="rounded-md bg-[#FFF0F0] px-2 py-0.5 font-mono text-[#1E3A8A]">
                               {book.book_id}
                             </span>
                             <span>•</span>
                             <span className="truncate">{book.category}</span>
                           </div>
-                          <h3 className="mt-2 line-clamp-2 text-lg font-bold text-[#1E293B] group-hover:text-[#2563EB] transition-colors">
+                          <h3 className="mt-2 line-clamp-2 text-lg font-bold text-[#2E1417] group-hover:text-[#5C1D13] transition-colors">
                             {book.title}
                           </h3>
                         </div>
 
-                        <div className="mt-3 space-y-1.5 text-sm text-[#475569]">
+                        <div className="mt-3 space-y-1.5 text-sm text-[#544340]">
                           <p className="flex items-center gap-2">
                             <UserIcon className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                             <span className="truncate">{book.author}</span>
@@ -408,7 +408,7 @@ export default function ReaderPortalPage() {
                       </div>
 
                       <div className="mt-5 pt-4 border-t border-slate-100">
-                        <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-[#FFE9E9]">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
                               isAvailable ? "bg-emerald-500" : "bg-red-400"
@@ -435,9 +435,9 @@ export default function ReaderPortalPage() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-[#E2E8F0] bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-[#475569] sm:flex-row sm:px-6 lg:px-8">
-          <p className="font-semibold text-[#1E293B]">
+      <footer className="border-t border-[#DAC1BD] bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-4 py-6 text-xs text-[#544340] sm:flex-row sm:px-6 lg:px-8">
+          <p className="font-semibold text-[#2E1417]">
             LibraFlow V2 — Hệ thống Quản lý Thư viện Hiện đại
           </p>
           <p>Hạn mượn 14 ngày • Gia hạn +7 ngày • Phí trễ hạn 5.000đ / ngày</p>
@@ -457,28 +457,28 @@ export default function ReaderPortalPage() {
       >
         {selectedBook ? (
           <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-sm">
+            <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#DAC1BD] bg-[#FFF8F7] p-4 text-sm">
               <div>
-                <p className="text-xs font-medium text-[#475569]">Tác giả</p>
-                <p className="mt-0.5 font-bold text-[#1E293B]">{selectedBook.author}</p>
+                <p className="text-xs font-medium text-[#544340]">Tác giả</p>
+                <p className="mt-0.5 font-bold text-[#2E1417]">{selectedBook.author}</p>
               </div>
               <div>
-                <p className="text-xs font-medium text-[#475569]">Năm xuất bản</p>
-                <p className="mt-0.5 font-bold text-[#1E293B]">{selectedBook.year}</p>
+                <p className="text-xs font-medium text-[#544340]">Năm xuất bản</p>
+                <p className="mt-0.5 font-bold text-[#2E1417]">{selectedBook.year}</p>
               </div>
               <div>
-                <p className="text-xs font-medium text-[#475569]">Thể loại</p>
-                <p className="mt-0.5 font-bold text-[#1E293B]">{selectedBook.category}</p>
+                <p className="text-xs font-medium text-[#544340]">Thể loại</p>
+                <p className="mt-0.5 font-bold text-[#2E1417]">{selectedBook.category}</p>
               </div>
               <div>
-                <p className="text-xs font-medium text-[#475569]">Tình trạng kho</p>
-                <p className="mt-0.5 font-bold text-[#1E293B]">
+                <p className="text-xs font-medium text-[#544340]">Tình trạng kho</p>
+                <p className="mt-0.5 font-bold text-[#2E1417]">
                   {selectedBook.available} / {selectedBook.total} bản khả dụng
                 </p>
               </div>
             </div>
 
-            <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-xs leading-relaxed text-[#1E3A8A]">
+            <div className="rounded-xl border border-blue-100 bg-[#FFF0F0]/70 p-4 text-xs leading-relaxed text-[#1E3A8A]">
               <p className="font-bold">Lưu ý khi đặt mượn:</p>
               <ul className="mt-1.5 list-disc space-y-1 pl-4">
                 <li>Yêu cầu đặt mượn sẽ ở trạng thái Chờ duyệt cho đến khi Thủ thư xác nhận.</li>

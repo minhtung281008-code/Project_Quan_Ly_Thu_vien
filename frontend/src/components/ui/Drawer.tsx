@@ -43,21 +43,21 @@ export function Drawer({
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-[#E2E8F0] bg-white shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-[#E2E8F0] px-6 py-5">
+      <aside className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-[#DAC1BD] bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-[#DAC1BD] px-6 py-5">
           <div className="min-w-0">
-            <h2 id="drawer-title" className="truncate text-lg font-bold text-[#1E293B]">
+            <h2 id="drawer-title" className="truncate text-lg font-bold text-[#2E1417]">
               {title}
             </h2>
             {subtitle ? (
-              <p className="mt-0.5 text-sm text-[#475569]">{subtitle}</p>
+              <p className="mt-0.5 text-sm text-[#544340]">{subtitle}</p>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng bảng chi tiết"
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#475569] transition-colors hover:bg-slate-100 hover:text-[#1E293B]"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#544340] transition-colors hover:bg-[#FFE9E9] hover:text-[#2E1417]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

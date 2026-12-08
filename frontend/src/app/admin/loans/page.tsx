@@ -163,10 +163,10 @@ export default function AdminLoansPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#1E293B] sm:text-3xl">
+          <h1 className="text-2xl font-extrabold tracking-tight text-[#2E1417] sm:text-3xl">
             Quản lý Mượn / Trả sách
           </h1>
-          <p className="mt-1 text-sm text-[#475569]">
+          <p className="mt-1 text-sm text-[#544340]">
             Duyệt yêu cầu đặt mượn, tạo phiếu trực tiếp, gia hạn (+7 ngày) và trả sách
             tính phạt tự động.
           </p>
@@ -193,7 +193,7 @@ export default function AdminLoansPage() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-2xl bg-[#E9EFF8] p-1.5 w-fit">
+      <div className="flex flex-wrap gap-1.5 rounded-2xl bg-[#FFF0F0] p-1.5 w-fit">
         {LOAN_TABS.map((tab) => (
           <button
             key={tab.key}
@@ -201,8 +201,8 @@ export default function AdminLoansPage() {
             onClick={() => setStatusFilter(tab.key)}
             className={`min-h-[40px] cursor-pointer rounded-xl px-4 py-1.5 text-sm font-bold transition-all ${
               statusFilter === tab.key
-                ? "bg-white text-[#2563EB] shadow-2xs"
-                : "text-[#475569] hover:text-[#1E293B]"
+                ? "bg-white text-[#5C1D13] shadow-2xs"
+                : "text-[#544340] hover:text-[#2E1417]"
             }`}
           >
             {tab.label}
@@ -212,7 +212,7 @@ export default function AdminLoansPage() {
 
       {/* Loans Table */}
       {loading ? (
-        <div className="h-64 animate-pulse rounded-2xl border border-[#E2E8F0] bg-white" />
+        <div className="h-64 animate-pulse rounded-2xl border border-[#DAC1BD] bg-white" />
       ) : loans.length === 0 ? (
         <EmptyState
           icon={<ArrowLeftRight className="h-6 w-6" />}
@@ -220,10 +220,10 @@ export default function AdminLoansPage() {
           description="Thử chuyển sang bộ lọc khác hoặc tạo phiếu mượn mới cho bạn đọc."
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-2xs">
+        <div className="overflow-hidden rounded-2xl border border-[#DAC1BD] bg-white shadow-2xs">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#E2E8F0] text-left text-sm">
-              <thead className="bg-[#F8FAFC] text-xs font-bold uppercase tracking-wider text-[#475569]">
+            <table className="min-w-full divide-y divide-[#DAC1BD] text-left text-sm">
+              <thead className="bg-[#FFF8F7] text-xs font-bold uppercase tracking-wider text-[#544340]">
                 <tr>
                   <th className="px-4 py-3.5">Mã phiếu</th>
                   <th className="px-4 py-3.5">Sách</th>
@@ -233,7 +233,7 @@ export default function AdminLoansPage() {
                   <th className="px-4 py-3.5 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0] bg-white">
+              <tbody className="divide-y divide-[#DAC1BD] bg-white">
                 {loans.map((loan) => {
                   const overdue = isLoanOverdue(loan);
                   const overdueDays = computeOverdueDays(loan);
@@ -245,26 +245,26 @@ export default function AdminLoansPage() {
                   return (
                     <tr
                       key={loan.loan_id}
-                      className="transition-colors hover:bg-slate-50/80"
+                      className="transition-colors hover:bg-[#FFF0F0]/80"
                     >
-                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-bold text-[#2563EB]">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-bold text-[#5C1D13]">
                         {loan.loan_id}
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="font-bold text-[#1E293B]">
+                        <p className="font-bold text-[#2E1417]">
                           {loan.book_title ?? loan.book_id}
                         </p>
-                        <p className="text-xs text-[#475569]">{loan.book_id}</p>
+                        <p className="text-xs text-[#544340]">{loan.book_id}</p>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="font-semibold text-[#1E293B]">
+                        <p className="font-semibold text-[#2E1417]">
                           {loan.member_name ?? loan.member_id}
                         </p>
-                        <p className="text-xs text-[#475569]">{loan.member_id}</p>
+                        <p className="text-xs text-[#544340]">{loan.member_id}</p>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-[#475569]">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-[#544340]">
                         <p>Mượn: {formatDateVn(loan.borrow_date)}</p>
-                        <p className="mt-0.5 font-semibold text-[#1E293B]">
+                        <p className="mt-0.5 font-semibold text-[#2E1417]">
                           Hạn: {formatDateVn(loan.due_date)}
                         </p>
                         {loan.return_date ? (
@@ -293,7 +293,7 @@ export default function AdminLoansPage() {
                           )}
 
                           {fine > 0 ? (
-                            <span className="text-xs font-bold text-[#DC2626]">
+                            <span className="text-xs font-bold text-[#BA1A1A]">
                               Phạt: {formatVnd(fine)}
                             </span>
                           ) : null}
@@ -322,7 +322,7 @@ export default function AdminLoansPage() {
                                 variant="ghost"
                                 size="sm"
                                 loading={isBusy}
-                                className="text-[#DC2626] hover:bg-red-50"
+                                className="text-[#BA1A1A] hover:bg-red-50"
                                 onClick={() =>
                                   void runLoanAction(
                                     loan.loan_id,
@@ -408,7 +408,7 @@ export default function AdminLoansPage() {
           ) : null}
 
           <div>
-            <label htmlFor="loan-member-select" className="block text-sm font-semibold text-[#1E293B]">
+            <label htmlFor="loan-member-select" className="block text-sm font-semibold text-[#2E1417]">
               Chọn Bạn đọc
             </label>
             <select
@@ -416,7 +416,7 @@ export default function AdminLoansPage() {
               required
               value={selectedMemberId}
               onChange={(e) => setSelectedMemberId(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full cursor-pointer rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#1E293B] focus:border-[#2563EB] focus:outline-none"
+              className="mt-1.5 min-h-[44px] w-full cursor-pointer rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
             >
               {activeMembers.length === 0 ? (
                 <option value="">Không có bạn đọc hoạt động</option>
@@ -431,7 +431,7 @@ export default function AdminLoansPage() {
           </div>
 
           <div>
-            <label htmlFor="loan-book-select" className="block text-sm font-semibold text-[#1E293B]">
+            <label htmlFor="loan-book-select" className="block text-sm font-semibold text-[#2E1417]">
               Chọn Sách còn bản khả dụng
             </label>
             <select
@@ -439,7 +439,7 @@ export default function AdminLoansPage() {
               required
               value={selectedBookId}
               onChange={(e) => setSelectedBookId(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full cursor-pointer rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#1E293B] focus:border-[#2563EB] focus:outline-none"
+              className="mt-1.5 min-h-[44px] w-full cursor-pointer rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
             >
               {availableBooks.length === 0 ? (
                 <option value="">Hiện không có sách khả dụng</option>

@@ -114,12 +114,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-[#F8FAFC] via-[#EFF6FF] to-[#F8FAFC] px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-[#FFF8F7] via-[#EFF6FF] to-[#FFF8F7] px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl">
         <div className="mb-8 flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[#475569] transition-colors hover:bg-white/80 hover:text-[#1E293B]"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[#544340] transition-colors hover:bg-white/80 hover:text-[#2E1417]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Quay lại kho sách
@@ -128,7 +128,7 @@ export default function LoginPage() {
 
         <div className="grid items-stretch gap-8 lg:grid-cols-12">
           {/* Left editorial panel */}
-          <section className="flex flex-col justify-between rounded-3xl bg-[#2563EB] p-8 text-white shadow-xl shadow-blue-900/15 lg:col-span-5">
+          <section className="flex flex-col justify-between rounded-3xl bg-[#5C1D13] p-8 text-white shadow-xl shadow-blue-900/15 lg:col-span-5">
             <div>
               <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-white/15 backdrop-blur-xs">
                 <BookOpen className="h-6 w-6 text-white" aria-hidden="true" />
@@ -166,11 +166,11 @@ export default function LoginPage() {
           </section>
 
           {/* Right auth card */}
-          <section className="rounded-3xl border border-[#E2E8F0] bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8 lg:col-span-7">
+          <section className="rounded-3xl border border-[#DAC1BD] bg-white p-6 shadow-xl shadow-slate-900/5 sm:p-8 lg:col-span-7">
             <div
               role="tablist"
               aria-label="Chọn chế độ xác thực"
-              className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#E9EFF8] p-1.5"
+              className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#FFF0F0] p-1.5"
             >
               <button
                 type="button"
@@ -182,8 +182,8 @@ export default function LoginPage() {
                 }}
                 className={`min-h-[44px] cursor-pointer rounded-xl px-4 py-2 text-sm font-bold transition-all duration-150 ${
                   activeTab === "login"
-                    ? "bg-white text-[#2563EB] shadow-xs"
-                    : "text-[#475569] hover:text-[#1E293B]"
+                    ? "bg-white text-[#5C1D13] shadow-xs"
+                    : "text-[#544340] hover:text-[#2E1417]"
                 }`}
               >
                 Đăng nhập
@@ -198,8 +198,8 @@ export default function LoginPage() {
                 }}
                 className={`min-h-[44px] cursor-pointer rounded-xl px-4 py-2 text-sm font-bold transition-all duration-150 ${
                   activeTab === "register"
-                    ? "bg-white text-[#2563EB] shadow-xs"
-                    : "text-[#475569] hover:text-[#1E293B]"
+                    ? "bg-white text-[#5C1D13] shadow-xs"
+                    : "text-[#544340] hover:text-[#2E1417]"
                 }`}
               >
                 Đăng ký Bạn đọc
@@ -221,13 +221,13 @@ export default function LoginPage() {
                 <div>
                   <label
                     htmlFor="login-username"
-                    className="block text-sm font-semibold text-[#1E293B]"
+                    className="block text-sm font-semibold text-[#2E1417]"
                   >
                     Tên đăng nhập
                   </label>
                   <div className="relative mt-1.5">
                     <User
-                      className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#475569]"
+                      className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#544340]"
                       aria-hidden="true"
                     />
                     <input
@@ -239,7 +239,7 @@ export default function LoginPage() {
                       value={loginUsername}
                       onChange={(e) => setLoginUsername(e.target.value)}
                       placeholder="Nhập tên tài khoản"
-                      className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white py-2.5 pr-4 pl-10 text-sm text-[#1E293B] placeholder:text-slate-400 transition-colors focus:border-[#2563EB] focus:outline-none"
+                      className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white py-2.5 pr-4 pl-10 text-sm text-[#2E1417] placeholder:text-slate-400 transition-colors focus:border-[#5C1D13] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -247,13 +247,13 @@ export default function LoginPage() {
                 <div>
                   <label
                     htmlFor="login-password"
-                    className="block text-sm font-semibold text-[#1E293B]"
+                    className="block text-sm font-semibold text-[#2E1417]"
                   >
                     Mật khẩu
                   </label>
                   <div className="relative mt-1.5">
                     <Lock
-                      className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#475569]"
+                      className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#544340]"
                       aria-hidden="true"
                     />
                     <input
@@ -265,7 +265,7 @@ export default function LoginPage() {
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="Nhập mật khẩu"
-                      className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white py-2.5 pr-4 pl-10 text-sm text-[#1E293B] placeholder:text-slate-400 transition-colors focus:border-[#2563EB] focus:outline-none"
+                      className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white py-2.5 pr-4 pl-10 text-sm text-[#2E1417] placeholder:text-slate-400 transition-colors focus:border-[#5C1D13] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -280,7 +280,7 @@ export default function LoginPage() {
                   Đăng nhập vào hệ thống
                 </Button>
 
-                <p className="text-center text-xs text-[#475569]">
+                <p className="text-center text-xs text-[#544340]">
                   Chưa có tài khoản Bạn đọc?{" "}
                   <button
                     type="button"
@@ -288,7 +288,7 @@ export default function LoginPage() {
                       setActiveTab("register");
                       setErrorMessage(null);
                     }}
-                    className="cursor-pointer font-bold text-[#2563EB] hover:underline"
+                    className="cursor-pointer font-bold text-[#5C1D13] hover:underline"
                   >
                     Đăng ký ngay
                   </button>
@@ -300,7 +300,7 @@ export default function LoginPage() {
                   <div>
                     <label
                       htmlFor="reg-fullname"
-                      className="block text-sm font-semibold text-[#1E293B]"
+                      className="block text-sm font-semibold text-[#2E1417]"
                     >
                       Họ và tên
                     </label>
@@ -313,14 +313,14 @@ export default function LoginPage() {
                       value={regFullName}
                       onChange={(e) => setRegFullName(e.target.value)}
                       placeholder="Nguyễn Văn A"
-                      className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#1E293B] placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none"
+                      className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#2E1417] placeholder:text-slate-400 focus:border-[#5C1D13] focus:outline-none"
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="reg-username"
-                      className="block text-sm font-semibold text-[#1E293B]"
+                      className="block text-sm font-semibold text-[#2E1417]"
                     >
                       Tên đăng nhập
                     </label>
@@ -333,7 +333,7 @@ export default function LoginPage() {
                       value={regUsername}
                       onChange={(e) => setRegUsername(e.target.value)}
                       placeholder="nguyenvana"
-                      className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#1E293B] placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none"
+                      className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 py-2.5 text-sm text-[#2E1417] placeholder:text-slate-400 focus:border-[#5C1D13] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -341,13 +341,13 @@ export default function LoginPage() {
                 <div>
                   <label
                     htmlFor="reg-contact"
-                    className="block text-sm font-semibold text-[#1E293B]"
+                    className="block text-sm font-semibold text-[#2E1417]"
                   >
                     Email hoặc Số điện thoại liên hệ
                   </label>
                   <div className="relative mt-1.5">
                     <Mail
-                      className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#475569]"
+                      className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#544340]"
                       aria-hidden="true"
                     />
                     <input
@@ -359,7 +359,7 @@ export default function LoginPage() {
                       value={regContact}
                       onChange={(e) => setRegContact(e.target.value)}
                       placeholder="ban.doc@example.com"
-                      className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white py-2.5 pr-4 pl-10 text-sm text-[#1E293B] placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none"
+                      className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white py-2.5 pr-4 pl-10 text-sm text-[#2E1417] placeholder:text-slate-400 focus:border-[#5C1D13] focus:outline-none"
                     />
                   </div>
                 </div>
@@ -367,13 +367,13 @@ export default function LoginPage() {
                 <div>
                   <label
                     htmlFor="reg-password"
-                    className="block text-sm font-semibold text-[#1E293B]"
+                    className="block text-sm font-semibold text-[#2E1417]"
                   >
                     Mật khẩu
                   </label>
                   <div className="relative mt-1.5">
                     <Lock
-                      className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#475569]"
+                      className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#544340]"
                       aria-hidden="true"
                     />
                     <input
@@ -385,7 +385,7 @@ export default function LoginPage() {
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
                       placeholder="Tối thiểu 6 ký tự"
-                      className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white py-2.5 pr-4 pl-10 text-sm text-[#1E293B] placeholder:text-slate-400 focus:border-[#2563EB] focus:outline-none"
+                      className="min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white py-2.5 pr-4 pl-10 text-sm text-[#2E1417] placeholder:text-slate-400 focus:border-[#5C1D13] focus:outline-none"
                     />
                   </div>
                 </div>
