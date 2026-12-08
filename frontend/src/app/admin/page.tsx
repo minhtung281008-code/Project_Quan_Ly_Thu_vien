@@ -165,39 +165,50 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Stitch Editorial Page Header */}
-      <section className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[28px] font-bold leading-tight text-[#2E1417] lg:text-[40px] lg:leading-[48px]">
-            Bảng điều khiển tổng quan
-          </h1>
-          <p className="mt-1 text-sm text-[#544340]">
-            {todayLabel} · Kho lưu hành trung tâm · Trung tâm Học liệu
-          </p>
+      {/* Stitch Editorial Hero Header */}
+      <section className="grid grid-cols-1 overflow-hidden rounded-md border border-[#DAC1BD] bg-[#FFF0F0] lg:grid-cols-12">
+        <div className="flex flex-col justify-between gap-4 p-6 lg:col-span-8">
+          <div className="flex flex-col gap-1">
+            <h1 className="font-display text-[28px] font-bold leading-tight text-[#2E1417] lg:text-[40px] lg:leading-[48px]">
+              Bảng điều khiển tổng quan
+            </h1>
+            <p className="text-sm text-[#544340]">
+              {todayLabel} · Kho lưu hành trung tâm · Trung tâm Học liệu
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              loading={exportingCsv}
+              onClick={() => void handleExportCsv()}
+              icon={<Download className="h-4 w-4 text-[#544340]" />}
+            >
+              Xuất báo cáo ngày
+            </Button>
+            <Button
+              variant="secondary"
+              loading={snapshotting}
+              onClick={() => void handleSnapshot()}
+              icon={<DatabaseBackup className="h-4 w-4" />}
+            >
+              Snapshot .txt / .dat
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => void loadAll()}
+              aria-label="Làm mới dữ liệu"
+              icon={<RefreshCw className="h-4 w-4" />}
+            />
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            loading={exportingCsv}
-            onClick={() => void handleExportCsv()}
-            icon={<Download className="h-4 w-4 text-[#544340]" />}
-          >
-            Xuất báo cáo ngày
-          </Button>
-          <Button
-            variant="secondary"
-            loading={snapshotting}
-            onClick={() => void handleSnapshot()}
-            icon={<DatabaseBackup className="h-4 w-4" />}
-          >
-            Snapshot .txt / .dat
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => void loadAll()}
-            aria-label="Làm mới dữ liệu"
-            icon={<RefreshCw className="h-4 w-4" />}
+        <div className="h-40 min-h-[140px] border-t border-[#DAC1BD] lg:col-span-4 lg:h-auto lg:border-l lg:border-t-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="https://lh3.googleusercontent.com/aida/ALJJyrAfyHzDsnL46Cm9etIbRXmwmPuj_KSmmPEXqpGtKMlb-5gp4OzsIsqUevY0D_e6b6JA3XMxWm1ZOm5X0B6lMuMfRCIr9KKMSVzrzgPpY71JuyQS0ktqTIpJjotGQt5pXwBs6avYlkJbzfjsw88imOEW_Cg6jaCBUVjKfYPjWj8l30PbKqNufsACJDQZauAzdOV4LLQgHAYyLgXZBy_B-ztu2Y6cZmSnZpZ02xXxRY3AWZa10uOBLbIJQ4-T6TCWUw"
+            alt="Những cuốn sách xếp ngay ngắn trên bàn đọc thư viện"
+            className="h-full w-full object-cover"
           />
         </div>
       </section>
