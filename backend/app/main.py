@@ -5,8 +5,16 @@ from __future__ import annotations
 from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
-from .config import APP_ENV, CORS_ORIGINS
+from .config import APP_ENV, CORS_ORIGINS, DATABASE_PATH
 from .db import check_database_health
+
+if not DATABASE_PATH.exists():
+    try:
+        from ..init_db import init_database
+    except ImportError:
+        from init_db import init_database  # type: ignore[no-redef]
+
+    init_database(DATABASE_PATH)
 from .routers.auth import router as auth_router
 from .routers.books import router as books_router
 from .routers.loans import router as loans_router

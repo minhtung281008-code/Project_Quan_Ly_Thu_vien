@@ -62,8 +62,12 @@ APP_ENV: str = os.environ.get("APP_ENV", "development").strip() or "development"
 APP_HOST: str = os.environ.get("APP_HOST", "127.0.0.1").strip() or "127.0.0.1"
 APP_PORT: int = _parse_int("APP_PORT", 8000)
 
-DATABASE_PATH: Path = _resolve_path(os.environ.get("DATABASE_PATH", "data/library.db"))
-EXPORT_DIR: Path = _resolve_path(os.environ.get("EXPORT_DIR", "data"))
+_IS_VERCEL: bool = bool(os.environ.get("VERCEL"))
+_DEFAULT_DB: str = "/tmp/library.db" if _IS_VERCEL else "data/library.db"
+_DEFAULT_EXPORT: str = "/tmp" if _IS_VERCEL else "data"
+
+DATABASE_PATH: Path = _resolve_path(os.environ.get("DATABASE_PATH", _DEFAULT_DB))
+EXPORT_DIR: Path = _resolve_path(os.environ.get("EXPORT_DIR", _DEFAULT_EXPORT))
 
 JWT_SECRET: str = (
     os.environ.get("JWT_SECRET", "libraflow-dev-secret-change-me-at-least-32-chars").strip()
@@ -73,7 +77,10 @@ JWT_EXPIRE_MINUTES: int = _parse_int("JWT_EXPIRE_MINUTES", 480)
 SESSION_COOKIE_NAME: str = os.environ.get("SESSION_COOKIE_NAME", "libraflow_session").strip() or "libraflow_session"
 
 CORS_ORIGINS: list[str] = _parse_origins(
-    os.environ.get("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
+    os.environ.get(
+        "CORS_ORIGINS",
+        "http://localhost:3000,http://127.0.0.1:3000,https://project-quan-ly-thu-vien.vercel.app",
+    )
 )
 
 LOAN_DAYS: int = _parse_int("LOAN_DAYS", 14)
