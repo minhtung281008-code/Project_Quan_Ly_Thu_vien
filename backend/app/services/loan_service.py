@@ -348,13 +348,17 @@ def return_loan(
 
     with get_connection(db_path) as conn:
         loan = conn.execute(
-            "SELECT loan_id, book_id, due_date, status FROM loans WHERE loan_id = ?",
+            "SELECT loan_id, book_id, borrow_date, due_date, status FROM loans WHERE loan_id = ?",
             (clean_loan_id,),
         ).fetchone()
         if loan is None:
             raise LookupError(f"Không tìm thấy phiếu mượn '{clean_loan_id}'.")
         if str(loan["status"]) != "active":
-            raise ValueError("Chỉ có thể trả sách cho phiếu đang ở trạng thái đang mượn.")
+            raise ValueError("Chỉ có thể chấm dứt hạn / trả sách cho phiếu đang ở trạng thái đang mượn.")
+
+        b_date = _parse_iso_date(str(loan["borrow_date"]))
+        if r_date < b_date:
+            raise ValueError("Ngày trả không thể nhỏ hơn ngày mượn.")
 
         due = _parse_iso_date(str(loan["due_date"]))
         overdue_days = max(0, (r_date - due).days)

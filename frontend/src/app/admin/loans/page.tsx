@@ -63,8 +63,19 @@ export default function AdminLoansPage() {
   const [activeMembers, setActiveMembers] = useState<MemberRecord[]>([]);
   const [selectedBookId, setSelectedBookId] = useState<string>("");
   const [selectedMemberId, setSelectedMemberId] = useState<string>("");
+  const [borrowDate, setBorrowDate] = useState<string>(() =>
+    new Date().toISOString().slice(0, 10)
+  );
   const [creating, setCreating] = useState<boolean>(false);
   const [createError, setCreateError] = useState<string | null>(null);
+
+  // Early Termination / Return Modal
+  const [returnTarget, setReturnTarget] = useState<LoanRecord | null>(null);
+  const [returnDate, setReturnDate] = useState<string>(() =>
+    new Date().toISOString().slice(0, 10)
+  );
+  const [returning, setReturning] = useState<boolean>(false);
+  const [returnError, setReturnError] = useState<string | null>(null);
 
   const loadLoans = useCallback(async () => {
     setLoading(true);
@@ -88,6 +99,7 @@ export default function AdminLoansPage() {
 
   const openDirectBorrowModal = async () => {
     setCreateError(null);
+    setBorrowDate(new Date().toISOString().slice(0, 10));
     setCreateOpen(true);
     try {
       const [booksData, membersData] = await Promise.all([
@@ -120,10 +132,11 @@ export default function AdminLoansPage() {
       const created = await createLoan({
         book_id: selectedBookId,
         member_id: selectedMemberId,
+        borrow_date: borrowDate || undefined,
       });
       toast.success(
         "Tạo phiếu mượn thành công",
-        `Phiếu ${created.loan_id} đã được kích hoạt (hạn 14 ngày).`
+        `Phiếu ${created.loan_id} đã được kích hoạt (hạn trả ${formatDateVn(created.due_date)}).`
       );
       setCreateOpen(false);
       await loadLoans();
@@ -133,6 +146,54 @@ export default function AdminLoansPage() {
       setCreateError(msg);
     } finally {
       setCreating(false);
+    }
+  };
+
+  const openReturnModal = (loan: LoanRecord) => {
+    setReturnError(null);
+    setReturnTarget(loan);
+    const todayIso = new Date().toISOString().slice(0, 10);
+    setReturnDate(todayIso < loan.borrow_date ? loan.borrow_date : todayIso);
+  };
+
+  const computeReturnPreview = (loan: LoanRecord, rDateIso: string) => {
+    const dueMs = new Date(`${loan.due_date}T00:00:00`).getTime();
+    const retMs = new Date(`${rDateIso}T00:00:00`).getTime();
+    const diffDays = Math.round((retMs - dueMs) / 86_400_000);
+    if (diffDays < 0) {
+      return { kind: "early" as const, days: Math.abs(diffDays), fine: 0 };
+    }
+    if (diffDays === 0) {
+      return { kind: "ontime" as const, days: 0, fine: 0 };
+    }
+    return { kind: "overdue" as const, days: diffDays, fine: diffDays * 5000 };
+  };
+
+  const handleConfirmReturn = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!returnTarget) return;
+    setReturnError(null);
+    setReturning(true);
+    try {
+      const updated = await returnLoan(returnTarget.loan_id, returnDate || undefined);
+      const isEarly =
+        updated.return_date !== null && updated.return_date < updated.due_date;
+      toast.success(
+        isEarly ? "Đã chấm dứt hạn mượn sớm" : "Đã xác nhận trả sách",
+        updated.fine > 0
+          ? `Phiếu ${updated.loan_id} hoàn tất. Phí quá hạn: ${formatVnd(updated.fine)}.`
+          : isEarly
+            ? `Phiếu ${updated.loan_id} đã chấm dứt sớm, hoàn trả bản sách về kho (0 đ phạt).`
+            : `Phiếu ${updated.loan_id} trả đúng hạn, không phát sinh phạt.`
+      );
+      setReturnTarget(null);
+      await loadLoans();
+    } catch (err) {
+      const msg =
+        err instanceof ApiError ? err.detail : "Không thể chấm dứt hạn / trả sách.";
+      setReturnError(msg);
+    } finally {
+      setReturning(false);
     }
   };
 
@@ -167,8 +228,8 @@ export default function AdminLoansPage() {
             Quản lý Mượn / Trả sách
           </h1>
           <p className="mt-1 text-sm text-[#544340]">
-            Duyệt yêu cầu đặt mượn, tạo phiếu trực tiếp, gia hạn (+7 ngày) và trả sách
-            tính phạt tự động.
+            Duyệt yêu cầu đặt mượn, tạo phiếu trực tiếp, gia hạn (+7 ngày) hoặc chấm dứt
+            hạn mượn sớm / trả sách tính phạt tự động.
           </p>
         </div>
 
@@ -280,7 +341,9 @@ export default function AdminLoansPage() {
                           ) : loan.status === "returned" ? (
                             <Badge variant="success">
                               <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                              Đã trả
+                              {loan.return_date && loan.return_date < loan.due_date
+                                ? "Trả sớm"
+                                : "Đã trả"}
                             </Badge>
                           ) : loan.status === "rejected" ? (
                             <Badge variant="neutral">Từ chối</Badge>
@@ -360,20 +423,10 @@ export default function AdminLoansPage() {
                                 variant="accent"
                                 size="sm"
                                 loading={isBusy}
-                                onClick={() =>
-                                  void runLoanAction(
-                                    loan.loan_id,
-                                    () => returnLoan(loan.loan_id),
-                                    "Đã xác nhận trả sách",
-                                    (updated) =>
-                                      updated.fine > 0
-                                        ? `Tiền phạt quá hạn: ${formatVnd(updated.fine)}`
-                                        : "Trả đúng hạn, không phát sinh phạt."
-                                  )
-                                }
+                                onClick={() => openReturnModal(loan)}
                                 icon={<RotateCcw className="h-3.5 w-3.5" />}
                               >
-                                Trả sách
+                                {overdue ? "Trả sách" : "Chấm dứt / Trả sớm"}
                               </Button>
                             </>
                           ) : (
@@ -453,6 +506,19 @@ export default function AdminLoansPage() {
             </select>
           </div>
 
+          <div>
+            <label htmlFor="loan-borrow-date" className="block text-sm font-semibold text-[#2E1417]">
+              Ngày mượn (mặc định hôm nay)
+            </label>
+            <input
+              id="loan-borrow-date"
+              type="date"
+              value={borrowDate}
+              onChange={(e) => setBorrowDate(e.target.value)}
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+            />
+          </div>
+
           <div className="flex justify-end gap-2.5 pt-3">
             <Button variant="outline" onClick={() => setCreateOpen(false)}>
               Hủy
@@ -467,6 +533,92 @@ export default function AdminLoansPage() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Early Termination / Return Loan Modal */}
+      <Modal
+        open={returnTarget !== null}
+        onClose={() => setReturnTarget(null)}
+        title="Chấm dứt hạn mượn / Ghi nhận trả sách"
+        description="Thủ thư có quyền kết thúc sớm hạn mượn bất kỳ lúc nào khi độc giả mang sách đến trả; bản sách được hoàn lại kho ngay lập tức."
+      >
+        {returnTarget ? (
+          <form onSubmit={handleConfirmReturn} className="space-y-4">
+            {returnError ? (
+              <div
+                role="alert"
+                className="rounded-md border border-[#FFDAD6] bg-[#FFDAD6]/60 px-3.5 py-2.5 text-xs font-medium text-[#93000A]"
+              >
+                {returnError}
+              </div>
+            ) : null}
+
+            <div className="rounded-md border border-[#DAC1BD] bg-[#FFF8F7] p-3.5 text-xs space-y-1.5">
+              <p className="text-sm font-bold text-[#2E1417]">
+                {returnTarget.book_title ?? returnTarget.book_id}{" "}
+                <span className="font-mono text-xs font-normal text-[#544340]">
+                  ({returnTarget.loan_id})
+                </span>
+              </p>
+              <p className="text-[#544340]">
+                Độc giả: <strong className="text-[#2E1417]">{returnTarget.member_name ?? returnTarget.member_id}</strong>
+              </p>
+              <p className="font-mono text-[#544340]">
+                Ngày mượn: {formatDateVn(returnTarget.borrow_date)} · Hạn trả gốc:{" "}
+                <strong className="text-[#2E1417]">{formatDateVn(returnTarget.due_date)}</strong>
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="return-date-input" className="block text-sm font-semibold text-[#2E1417]">
+                Ngày chấm dứt / trả thực tế
+              </label>
+              <input
+                id="return-date-input"
+                type="date"
+                min={returnTarget.borrow_date}
+                required
+                value={returnDate}
+                onChange={(e) => setReturnDate(e.target.value)}
+                className="mt-1.5 min-h-[44px] w-full rounded-md border border-[#DAC1BD] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+              />
+            </div>
+
+            {(() => {
+              const preview = computeReturnPreview(returnTarget, returnDate);
+              if (preview.kind === "early") {
+                return (
+                  <div className="rounded-md bg-[#D3F4E2] px-3.5 py-2.5 text-xs font-medium text-[#0B3B24]">
+                    Trả sớm trước hạn <strong>{preview.days} ngày</strong> · Phí phạt:{" "}
+                    <strong>0 đ</strong> · Cộng lại +1 bản khả dụng vào kho.
+                  </div>
+                );
+              }
+              if (preview.kind === "ontime") {
+                return (
+                  <div className="rounded-md bg-[#D3F4E2] px-3.5 py-2.5 text-xs font-medium text-[#0B3B24]">
+                    Trả đúng hạn · Phí phạt: <strong>0 đ</strong> · Cộng lại +1 bản khả dụng vào kho.
+                  </div>
+                );
+              }
+              return (
+                <div className="rounded-md bg-[#FFDAD6] px-3.5 py-2.5 text-xs font-medium text-[#93000A]">
+                  Quá hạn <strong>{preview.days} ngày</strong> · Phí phạt tự động:{" "}
+                  <strong>{formatVnd(preview.fine)}</strong> (5.000 đ / ngày).
+                </div>
+              );
+            })()}
+
+            <div className="flex justify-end gap-2.5 pt-2">
+              <Button variant="outline" onClick={() => setReturnTarget(null)}>
+                Hủy
+              </Button>
+              <Button type="submit" variant="primary" loading={returning}>
+                Xác nhận chấm dứt &amp; trả sách
+              </Button>
+            </div>
+          </form>
+        ) : null}
       </Modal>
     </div>
   );

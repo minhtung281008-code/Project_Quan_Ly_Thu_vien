@@ -10,6 +10,7 @@ import {
   LogIn,
   LogOut,
   Menu,
+  Presentation,
   UserCircle2,
   X,
 } from "lucide-react";
@@ -45,6 +46,7 @@ export function Navbar() {
       icon: LayoutDashboard,
       visible: user?.role === "librarian",
     },
+    { href: "/demo", label: "Demo 5 phút", icon: Presentation, visible: true },
   ].filter((item) => item.visible);
 
   return (

@@ -117,6 +117,7 @@ export interface LoanRecord {
 export interface LoanCreatePayload {
   book_id: string;
   member_id: string;
+  borrow_date?: string;
 }
 
 export interface LoanRequestPayload {

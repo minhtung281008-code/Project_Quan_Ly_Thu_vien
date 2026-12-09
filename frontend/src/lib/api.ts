@@ -296,9 +296,10 @@ export function renewLoan(loanId: string): Promise<LoanRecord> {
   });
 }
 
-export function returnLoan(loanId: string): Promise<LoanRecord> {
+export function returnLoan(loanId: string, returnDate?: string): Promise<LoanRecord> {
   return request<LoanRecord>(`/api/loans/${encodeURIComponent(loanId)}/return`, {
     method: "POST",
+    body: returnDate ? JSON.stringify({ return_date: returnDate }) : undefined,
   });
 }
 

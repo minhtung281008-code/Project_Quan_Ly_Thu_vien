@@ -498,6 +498,50 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(loans_data), 3)
             self.assertEqual([item["loan_id"] for item in loans_data], ["L401", "L402", "L403"])
 
+    async def test_early_return_and_invalid_return_date(self) -> None:
+        today = date.today()
+        borrow_day = today - timedelta(days=2)
+        due_day = borrow_day + timedelta(days=LOAN_DAYS)
+
+        async with httpx.AsyncClient(
+            transport=self.transport,
+            base_url="http://testserver",
+            cookies=self.librarian_cookie,
+        ) as client:
+            b002_before = self._get_book_available("B002")
+            res_create = await client.post(
+                "/api/loans",
+                json={
+                    "book_id": "B002",
+                    "member_id": "DG001",
+                    "borrow_date": borrow_day.isoformat(),
+                },
+            )
+            self.assertEqual(res_create.status_code, 201)
+            loan_id = res_create.json()["loan_id"]
+            self.assertEqual(res_create.json()["due_date"], due_day.isoformat())
+            self.assertEqual(self._get_book_available("B002"), b002_before - 1)
+
+            # Reject return date earlier than borrow_date
+            res_invalid = await client.post(
+                f"/api/loans/{loan_id}/return",
+                json={"return_date": (borrow_day - timedelta(days=1)).isoformat()},
+            )
+            self.assertEqual(res_invalid.status_code, 400)
+            self.assertIn("nhỏ hơn ngày mượn", res_invalid.json()["detail"].lower())
+
+            # Early termination before due_date -> fine = 0, inventory restored
+            res_early = await client.post(
+                f"/api/loans/{loan_id}/return",
+                json={"return_date": today.isoformat()},
+            )
+            self.assertEqual(res_early.status_code, 200)
+            data = res_early.json()
+            self.assertEqual(data["status"], "returned")
+            self.assertEqual(data["return_date"], today.isoformat())
+            self.assertEqual(data["fine"], 0)
+            self.assertEqual(self._get_book_available("B002"), b002_before)
+
 
 if __name__ == "__main__":
     unittest.main()

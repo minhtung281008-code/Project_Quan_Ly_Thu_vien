@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Presentation,
   Trash2,
   Users,
   X,
@@ -31,6 +32,7 @@ const ADMIN_NAV_ITEMS: NavItem[] = [
   { href: "/admin/books", label: "Danh mục sách", icon: BookMarked },
   { href: "/admin/members", label: "Độc giả", icon: Users },
   { href: "/admin/trash", label: "Thùng rác", icon: Trash2 },
+  { href: "/demo", label: "Demo 5 phút", icon: Presentation },
 ];
 
 function getInitials(name?: string | null): string {
