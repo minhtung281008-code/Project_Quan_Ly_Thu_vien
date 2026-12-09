@@ -542,6 +542,120 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(data["fine"], 0)
             self.assertEqual(self._get_book_available("B002"), b002_before)
 
+    async def test_overdue_email_reminders_single_and_bulk(self) -> None:
+        today = date.today()
+        # Add a member with non-email contact (phone number only)
+        conn = sqlite3.connect(self.db_path)
+        try:
+            conn.execute(
+                "INSERT INTO members (member_id, name, contact, is_deleted) VALUES (?, ?, ?, 0)",
+                ("DG003", "Phạm Minh Khoa", "0909123456"),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        # L501: overdue 5 days, valid email (nam.nh@example.com)
+        self._insert_loan_row(
+            "L501",
+            "B001",
+            "DG001",
+            (today - timedelta(days=19)).isoformat(),
+            (today - timedelta(days=5)).isoformat(),
+            "active",
+        )
+        # L502: active but NOT overdue
+        self._insert_loan_row(
+            "L502",
+            "B002",
+            "DG002",
+            today.isoformat(),
+            (today + timedelta(days=14)).isoformat(),
+            "active",
+        )
+        # L503: overdue 2 days, phone-only contact (should fail single & skip in bulk)
+        self._insert_loan_row(
+            "L503",
+            "B003",
+            "DG003",
+            (today - timedelta(days=16)).isoformat(),
+            (today - timedelta(days=2)).isoformat(),
+            "active",
+        )
+
+        # Ensure SMTP is unset so test runs deterministically in console mode
+        prev_smtp_user = os.environ.pop("SMTP_USER", None)
+        prev_smtp_pass = os.environ.pop("SMTP_PASSWORD", None)
+        try:
+            # Reader blocked with 403
+            async with httpx.AsyncClient(
+                transport=self.transport,
+                base_url="http://testserver",
+                cookies=self.reader1_cookie,
+            ) as reader:
+                self.assertEqual((await reader.post("/api/loans/L501/remind")).status_code, 403)
+                self.assertEqual((await reader.post("/api/loans/remind-overdue")).status_code, 403)
+
+            async with httpx.AsyncClient(
+                transport=self.transport,
+                base_url="http://testserver",
+                cookies=self.librarian_cookie,
+            ) as client:
+                # Non-overdue loan rejected with 400
+                res_not_overdue = await client.post("/api/loans/L502/remind")
+                self.assertEqual(res_not_overdue.status_code, 400)
+                self.assertIn("quá hạn", res_not_overdue.json()["detail"].lower())
+
+                # Member without email rejected with 400
+                res_no_email = await client.post("/api/loans/L503/remind")
+                self.assertEqual(res_no_email.status_code, 400)
+                self.assertIn("email", res_no_email.json()["detail"].lower())
+
+                # Unknown loan returns 404
+                res_404 = await client.post("/api/loans/L999/remind")
+                self.assertEqual(res_404.status_code, 404)
+
+                # Valid overdue loan reminder succeeds and records last_reminded_at
+                res_ok = await client.post(
+                    "/api/loans/L501/remind",
+                    json={"note": "Mang sách tới Quầy Tầng 1 trước 17h."},
+                )
+                self.assertEqual(res_ok.status_code, 200)
+                body = res_ok.json()
+                self.assertEqual(body["loan_id"], "L501")
+                self.assertEqual(body["recipient_email"], "nam.nh@example.com")
+                self.assertEqual(body["overdue_days"], 5)
+                self.assertEqual(body["estimated_fine"], 5 * FINE_PER_DAY)
+                self.assertEqual(body["delivery"], "console")
+                self.assertTrue(bool(body["reminded_at"]))
+
+                # GET /api/loans?status=overdue now includes member_email & last_reminded_at
+                res_list = await client.get("/api/loans", params={"status": "overdue"})
+                self.assertEqual(res_list.status_code, 200)
+                by_id = {item["loan_id"]: item for item in res_list.json()}
+                self.assertEqual(by_id["L501"]["member_email"], "nam.nh@example.com")
+                self.assertEqual(by_id["L501"]["last_reminded_at"], body["reminded_at"])
+                self.assertIsNone(by_id["L503"]["member_email"])
+
+                # Bulk reminder sends L501 and skips L503 gracefully
+                res_bulk = await client.post(
+                    "/api/loans/remind-overdue",
+                    json={"note": "Nhắc hạn định kỳ cuối tuần."},
+                )
+                self.assertEqual(res_bulk.status_code, 200)
+                bulk = res_bulk.json()
+                self.assertEqual(bulk["total_overdue"], 2)
+                self.assertEqual(bulk["sent_count"], 1)
+                self.assertEqual(bulk["skipped_count"], 1)
+                self.assertEqual(bulk["delivery"], "console")
+                self.assertEqual(bulk["results"][0]["loan_id"], "L501")
+                self.assertEqual(bulk["skipped"][0]["loan_id"], "L503")
+        finally:
+            if prev_smtp_user is not None:
+                os.environ["SMTP_USER"] = prev_smtp_user
+            if prev_smtp_pass is not None:
+                os.environ["SMTP_PASSWORD"] = prev_smtp_pass
+
 
 if __name__ == "__main__":
     unittest.main()

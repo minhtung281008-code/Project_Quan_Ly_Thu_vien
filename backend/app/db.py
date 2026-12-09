@@ -49,6 +49,14 @@ def ensure_auth_schema(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def ensure_loan_reminder_schema(conn: sqlite3.Connection) -> None:
+    """Idempotently add last_reminded_at column to loans for older databases."""
+    columns = {str(row[1]).lower() for row in conn.execute("PRAGMA table_info(loans)").fetchall()}
+    if columns and "last_reminded_at" not in columns:
+        conn.execute("ALTER TABLE loans ADD COLUMN last_reminded_at TEXT")
+        conn.commit()
+
+
 def check_database_health(db_path: Path | None = None) -> bool:
     """Verify SQLite connectivity with a lightweight query."""
     with get_connection(db_path) as conn:

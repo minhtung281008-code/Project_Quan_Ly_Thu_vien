@@ -26,6 +26,12 @@ class LoanReturnPayload(BaseModel):
     return_date: date | None = None
 
 
+class LoanReminderPayload(BaseModel):
+    """Optional custom librarian note included in overdue reminder email."""
+
+    note: str | None = Field(default=None, max_length=500)
+
+
 class LoanOut(BaseModel):
     """Serialized loan representation enriched with book, member, and overdue info."""
 
@@ -41,9 +47,46 @@ class LoanOut(BaseModel):
     display_status: LoanDisplayStatus
     book_title: str | None = None
     member_name: str | None = None
+    member_email: str | None = None
+    last_reminded_at: str | None = None
     is_overdue: bool = False
     overdue_days: int = 0
     estimated_fine: int = 0
+
+
+class LoanReminderResult(BaseModel):
+    """Result for a single overdue email reminder sent to a reader."""
+
+    loan_id: str
+    member_id: str
+    member_name: str
+    book_title: str
+    recipient_email: str
+    overdue_days: int
+    estimated_fine: int
+    delivery: Literal["smtp", "console"]
+    reminded_at: str
+    message: str
+
+
+class BulkReminderFailure(BaseModel):
+    """Details of an overdue loan skipped during bulk email reminder."""
+
+    loan_id: str
+    member_name: str
+    reason: str
+
+
+class BulkReminderResponse(BaseModel):
+    """Summary returned after sending overdue reminders in bulk."""
+
+    total_overdue: int
+    sent_count: int
+    skipped_count: int
+    delivery: Literal["smtp", "console", "mixed", "none"]
+    results: list[LoanReminderResult]
+    skipped: list[BulkReminderFailure]
+    message: str
 
 
 class StatsDailyPoint(BaseModel):

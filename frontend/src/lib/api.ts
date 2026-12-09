@@ -4,11 +4,13 @@ import type {
   BookQueryParams,
   BookRecord,
   BookUpdatePayload,
+  BulkReminderResponse,
   DashboardStats,
   HealthResponse,
   LoanCreatePayload,
   LoanFilterStatus,
   LoanRecord,
+  LoanReminderResult,
   LoanRequestPayload,
   LoginPayload,
   MemberCreatePayload,
@@ -300,6 +302,22 @@ export function returnLoan(loanId: string, returnDate?: string): Promise<LoanRec
   return request<LoanRecord>(`/api/loans/${encodeURIComponent(loanId)}/return`, {
     method: "POST",
     body: returnDate ? JSON.stringify({ return_date: returnDate }) : undefined,
+  });
+}
+
+export function sendLoanReminder(loanId: string, note?: string): Promise<LoanReminderResult> {
+  const trimmed = note?.trim();
+  return request<LoanReminderResult>(`/api/loans/${encodeURIComponent(loanId)}/remind`, {
+    method: "POST",
+    body: trimmed ? JSON.stringify({ note: trimmed }) : undefined,
+  });
+}
+
+export function sendAllOverdueReminders(note?: string): Promise<BulkReminderResponse> {
+  const trimmed = note?.trim();
+  return request<BulkReminderResponse>("/api/loans/remind-overdue", {
+    method: "POST",
+    body: trimmed ? JSON.stringify({ note: trimmed }) : undefined,
   });
 }
 

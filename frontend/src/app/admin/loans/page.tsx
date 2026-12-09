@@ -6,9 +6,11 @@ import {
   CalendarClock,
   Check,
   CheckCircle2,
+  Mail,
   Plus,
   RefreshCw,
   RotateCcw,
+  Send,
   X,
 } from "lucide-react";
 import {
@@ -21,6 +23,8 @@ import {
   rejectLoan,
   renewLoan,
   returnLoan,
+  sendAllOverdueReminders,
+  sendLoanReminder,
 } from "@/lib/api";
 import {
   computeEstimatedFine,
@@ -76,6 +80,12 @@ export default function AdminLoansPage() {
   );
   const [returning, setReturning] = useState<boolean>(false);
   const [returnError, setReturnError] = useState<string | null>(null);
+
+  // Overdue Email Reminder Modal (single loan or bulk when target is "ALL")
+  const [remindTarget, setRemindTarget] = useState<LoanRecord | "ALL" | null>(null);
+  const [remindNote, setRemindNote] = useState<string>("");
+  const [sendingReminder, setSendingReminder] = useState<boolean>(false);
+  const [remindError, setRemindError] = useState<string | null>(null);
 
   const loadLoans = useCallback(async () => {
     setLoading(true);
@@ -155,6 +165,50 @@ export default function AdminLoansPage() {
     const todayIso = new Date().toISOString().slice(0, 10);
     setReturnDate(todayIso < loan.borrow_date ? loan.borrow_date : todayIso);
   };
+
+  const openRemindModal = (target: LoanRecord | "ALL") => {
+    setRemindError(null);
+    setRemindNote("");
+    setRemindTarget(target);
+  };
+
+  const handleConfirmReminder = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!remindTarget) return;
+    setRemindError(null);
+    setSendingReminder(true);
+    try {
+      if (remindTarget === "ALL") {
+        const res = await sendAllOverdueReminders(remindNote);
+        if (res.sent_count > 0) {
+          toast.success(
+            `Đã gửi nhắc ${res.sent_count}/${res.total_overdue} phiếu quá hạn`,
+            res.skipped_count > 0
+              ? `${res.message} (${res.skipped_count} phiếu bỏ qua do chưa có email).`
+              : res.message
+          );
+        } else {
+          toast.info("Không có email nào được gửi", res.message);
+        }
+      } else {
+        const res = await sendLoanReminder(remindTarget.loan_id, remindNote);
+        toast.success(
+          res.delivery === "smtp" ? "Đã gửi email nhắc quá hạn" : "Đã ghi nhận nhắc quá hạn",
+          res.message
+        );
+      }
+      setRemindTarget(null);
+      await loadLoans();
+    } catch (err) {
+      const msg =
+        err instanceof ApiError ? err.detail : "Không thể gửi email nhắc quá hạn.";
+      setRemindError(msg);
+    } finally {
+      setSendingReminder(false);
+    }
+  };
+
+  const overdueCount = loans.filter((l) => isLoanOverdue(l)).length;
 
   const computeReturnPreview = (loan: LoanRecord, rDateIso: string) => {
     const dueMs = new Date(`${loan.due_date}T00:00:00`).getTime();
@@ -242,6 +296,16 @@ export default function AdminLoansPage() {
           >
             Làm mới
           </Button>
+          {overdueCount > 0 ? (
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => openRemindModal("ALL")}
+              icon={<Mail className="h-4 w-4" />}
+            >
+              Gửi email nhắc quá hạn ({overdueCount})
+            </Button>
+          ) : null}
           <Button
             variant="accent"
             size="md"
@@ -321,7 +385,10 @@ export default function AdminLoansPage() {
                         <p className="font-semibold text-[#2E1417]">
                           {loan.member_name ?? loan.member_id}
                         </p>
-                        <p className="text-xs text-[#544340]">{loan.member_id}</p>
+                        <p className="text-xs text-[#544340]">
+                          {loan.member_id}
+                          {loan.member_email ? ` · ${loan.member_email}` : ""}
+                        </p>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-xs text-[#544340]">
                         <p>Mượn: {formatDateVn(loan.borrow_date)}</p>
@@ -358,6 +425,12 @@ export default function AdminLoansPage() {
                           {fine > 0 ? (
                             <span className="text-xs font-bold text-[#BA1A1A]">
                               Phạt: {formatVnd(fine)}
+                            </span>
+                          ) : null}
+
+                          {loan.last_reminded_at ? (
+                            <span className="text-[11px] font-medium text-[#1F6E4A]">
+                              Đã nhắc: {formatDateVn(loan.last_reminded_at.slice(0, 10))}
                             </span>
                           ) : null}
                         </div>
@@ -417,6 +490,17 @@ export default function AdminLoansPage() {
                                   icon={<CalendarClock className="h-3.5 w-3.5" />}
                                 >
                                   Gia hạn
+                                </Button>
+                              ) : null}
+                              {overdue ? (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  loading={isBusy}
+                                  onClick={() => openRemindModal(loan)}
+                                  icon={<Send className="h-3.5 w-3.5" />}
+                                >
+                                  Gửi nhắc
                                 </Button>
                               ) : null}
                               <Button
@@ -615,6 +699,94 @@ export default function AdminLoansPage() {
               </Button>
               <Button type="submit" variant="primary" loading={returning}>
                 Xác nhận chấm dứt &amp; trả sách
+              </Button>
+            </div>
+          </form>
+        ) : null}
+      </Modal>
+
+      {/* Overdue Email Reminder Modal */}
+      <Modal
+        open={remindTarget !== null}
+        onClose={() => setRemindTarget(null)}
+        title={
+          remindTarget === "ALL"
+            ? `Gửi email nhắc quá hạn hàng loạt (${overdueCount} phiếu)`
+            : "Gửi email nhắc trả sách quá hạn"
+        }
+        description="Hệ thống sẽ gửi thư nhắc kèm số ngày trễ và tiền phạt tạm tính tới email độc giả (qua Gmail SMTP hoặc ghi nhận mô phỏng nếu chưa cấu hình SMTP)."
+      >
+        {remindTarget ? (
+          <form onSubmit={handleConfirmReminder} className="space-y-4">
+            {remindError ? (
+              <div
+                role="alert"
+                className="rounded-md border border-[#FFDAD6] bg-[#FFDAD6]/60 px-3.5 py-2.5 text-xs font-medium text-[#93000A]"
+              >
+                {remindError}
+              </div>
+            ) : null}
+
+            {remindTarget === "ALL" ? (
+              <div className="rounded-md border border-[#DAC1BD] bg-[#FFF8F7] p-3.5 text-xs text-[#544340]">
+                Sẽ gửi email nhắc hạn tới toàn bộ{" "}
+                <strong className="text-[#2E1417]">{overdueCount} phiếu đang quá hạn</strong>{" "}
+                có địa chỉ email hợp lệ. Các độc giả chỉ có số điện thoại sẽ được tự động bỏ qua và báo cáo lại.
+              </div>
+            ) : (
+              <div className="space-y-1.5 rounded-md border border-[#DAC1BD] bg-[#FFF8F7] p-3.5 text-xs">
+                <p className="text-sm font-bold text-[#2E1417]">
+                  {remindTarget.book_title ?? remindTarget.book_id}{" "}
+                  <span className="font-mono text-xs font-normal text-[#544340]">
+                    ({remindTarget.loan_id})
+                  </span>
+                </p>
+                <p className="text-[#544340]">
+                  Độc giả:{" "}
+                  <strong className="text-[#2E1417]">
+                    {remindTarget.member_name ?? remindTarget.member_id}
+                  </strong>
+                </p>
+                <p className="font-mono text-[#544340]">
+                  Email nhận:{" "}
+                  <strong className="text-[#2E1417]">
+                    {remindTarget.member_email ?? "Chưa có địa chỉ email"}
+                  </strong>
+                </p>
+                <p className="text-[#BA1A1A] font-semibold">
+                  Quá hạn {computeOverdueDays(remindTarget)} ngày · Phạt tạm tính:{" "}
+                  {formatVnd(computeEstimatedFine(remindTarget))}
+                </p>
+              </div>
+            )}
+
+            <div>
+              <label htmlFor="remind-note-input" className="block text-sm font-semibold text-[#2E1417]">
+                Lời nhắn bổ sung từ thủ thư (tùy chọn)
+              </label>
+              <textarea
+                id="remind-note-input"
+                rows={3}
+                maxLength={500}
+                value={remindNote}
+                onChange={(e) => setRemindNote(e.target.value)}
+                placeholder="Ví dụ: Vui lòng mang sách đến Quầy Tầng 1 trước 17:00 thứ Sáu để hoàn tất trả sách..."
+                className="mt-1.5 w-full rounded-md border border-[#DAC1BD] bg-white p-3 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2.5 pt-2">
+              <Button variant="outline" onClick={() => setRemindTarget(null)}>
+                Hủy
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                loading={sendingReminder}
+                disabled={remindTarget !== "ALL" && !remindTarget.member_email}
+                icon={<Send className="h-3.5 w-3.5" />}
+              >
+                {remindTarget === "ALL" ? "Gửi nhắc tất cả" : "Gửi email nhắc"}
               </Button>
             </div>
           </form>

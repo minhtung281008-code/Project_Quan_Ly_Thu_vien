@@ -101,6 +101,7 @@ const DEMO_STEPS: DemoStep[] = [
     routeLabel: "Mở Tổng quan (/admin)",
     highlights: [
       "Trình bày 4 thẻ KPI, bảng Hoạt động mượn trả gần đây, danh sách Quá hạn & Chờ nhận.",
+      "Bấm 'Gửi nhắc' (đơn lẻ) hoặc 'Gửi nhắc tất cả' để gửi email nhắc trả sách quá hạn qua Gmail kèm số ngày trễ & phí phạt tạm tính.",
       "Xem biểu đồ xu hướng mượn/trả và phân bố thể loại (Recharts).",
       "Bấm Xuất báo cáo ngày (CSV tiếng Việt mở bằng Excel) và Snapshot .txt / .dat.",
     ],

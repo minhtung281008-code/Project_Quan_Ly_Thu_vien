@@ -1,11 +1,18 @@
-"""FastAPI router for librarian loan management and shared renew endpoint."""
+"""FastAPI router for librarian loan management, overdue email reminders, and shared renew endpoint."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 
 from ..deps import SessionUser, require_librarian, require_user
-from ..schemas.loan import LoanCreate, LoanOut, LoanReturnPayload
+from ..schemas.loan import (
+    BulkReminderResponse,
+    LoanCreate,
+    LoanOut,
+    LoanReminderPayload,
+    LoanReminderResult,
+    LoanReturnPayload,
+)
 from ..services import loan_service
 
 router = APIRouter(prefix="/api/loans", tags=["Loans"])
@@ -43,6 +50,17 @@ def post_loan(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.post("/remind-overdue", response_model=BulkReminderResponse)
+def post_remind_all_overdue(
+    payload: LoanReminderPayload | None = Body(default=None),
+    _librarian: SessionUser = Depends(require_librarian),
+) -> BulkReminderResponse:
+    """Send overdue reminder emails for all currently overdue active loans (librarian only)."""
+    return loan_service.send_bulk_overdue_reminders(
+        note=payload.note if payload is not None else None,
+    )
 
 
 @router.post("/{loan_id}/approve", response_model=LoanOut)
@@ -109,3 +127,23 @@ def post_return_loan(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+@router.post("/{loan_id}/remind", response_model=LoanReminderResult)
+def post_remind_loan(
+    loan_id: str,
+    payload: LoanReminderPayload | None = Body(default=None),
+    _librarian: SessionUser = Depends(require_librarian),
+) -> LoanReminderResult:
+    """Send an overdue reminder email for a specific overdue loan (librarian only)."""
+    try:
+        return loan_service.send_overdue_reminder(
+            loan_id=loan_id,
+            note=payload.note if payload is not None else None,
+        )
+    except LookupError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc

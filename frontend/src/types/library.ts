@@ -109,9 +109,40 @@ export interface LoanRecord {
   status: LoanStatus;
   book_title?: string;
   member_name?: string;
+  member_email?: string | null;
+  last_reminded_at?: string | null;
   is_overdue?: boolean;
   overdue_days?: number;
   estimated_fine?: number;
+}
+
+export interface LoanReminderResult {
+  loan_id: string;
+  member_id: string;
+  member_name: string;
+  book_title: string;
+  recipient_email: string;
+  overdue_days: number;
+  estimated_fine: number;
+  delivery: "smtp" | "console";
+  reminded_at: string;
+  message: string;
+}
+
+export interface BulkReminderFailure {
+  loan_id: string;
+  member_name: string;
+  reason: string;
+}
+
+export interface BulkReminderResponse {
+  total_overdue: number;
+  sent_count: number;
+  skipped_count: number;
+  delivery: "smtp" | "console" | "mixed" | "none";
+  results: LoanReminderResult[];
+  skipped: BulkReminderFailure[];
+  message: string;
 }
 
 export interface LoanCreatePayload {

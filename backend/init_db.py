@@ -81,6 +81,7 @@ def init_database(db_path: Path = DB_PATH) -> None:
                 renew_count INTEGER NOT NULL DEFAULT 0,
                 fine INTEGER NOT NULL DEFAULT 0,
                 status TEXT NOT NULL CHECK(status IN ('pending', 'active', 'returned', 'rejected')),
+                last_reminded_at TEXT,
                 FOREIGN KEY (book_id) REFERENCES books(book_id),
                 FOREIGN KEY (member_id) REFERENCES members(member_id)
             );

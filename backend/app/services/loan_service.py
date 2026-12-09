@@ -2,13 +2,24 @@
 
 from __future__ import annotations
 
+import re
 import sqlite3
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from ..config import FINE_PER_DAY, LOAN_DAYS, MAX_ACTIVE_LOANS, RENEW_DAYS
-from ..db import get_connection
-from ..schemas.loan import LoanDisplayStatus, LoanOut, LoanStatus
+from ..db import ensure_auth_schema, ensure_loan_reminder_schema, get_connection
+from ..schemas.loan import (
+    BulkReminderFailure,
+    BulkReminderResponse,
+    LoanDisplayStatus,
+    LoanOut,
+    LoanReminderResult,
+    LoanStatus,
+)
+from . import mail_service
+
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 VALID_FILTER_STATUSES: frozenset[str] = frozenset(
     {"all", "pending", "active", "overdue", "returned", "rejected"}
@@ -25,12 +36,32 @@ SELECT
     l.renew_count,
     l.fine,
     l.status,
+    l.last_reminded_at,
     b.title AS book_title,
-    m.name AS member_name
+    m.name AS member_name,
+    m.contact AS member_contact,
+    (
+        SELECT a.email
+        FROM accounts a
+        WHERE a.member_id = l.member_id
+          AND a.email IS NOT NULL
+          AND TRIM(a.email) != ''
+        LIMIT 1
+    ) AS account_email
 FROM loans l
 LEFT JOIN books b ON l.book_id = b.book_id
 LEFT JOIN members m ON l.member_id = m.member_id
 """
+
+
+def _resolve_email(account_email: object, member_contact: object) -> str | None:
+    for raw in (account_email, member_contact):
+        if raw is None:
+            continue
+        candidate = str(raw).strip()
+        if _EMAIL_RE.match(candidate):
+            return candidate
+    return None
 
 
 def _parse_iso_date(raw: date | str) -> date:
@@ -73,6 +104,10 @@ def _row_to_loan_out(row: sqlite3.Row, ref_date: date | None = None) -> LoanOut:
         display_status=display_status,
         book_title=str(row["book_title"]) if row["book_title"] is not None else None,
         member_name=str(row["member_name"]) if row["member_name"] is not None else None,
+        member_email=_resolve_email(row["account_email"], row["member_contact"]),
+        last_reminded_at=(
+            str(row["last_reminded_at"]) if row["last_reminded_at"] is not None else None
+        ),
         is_overdue=is_overdue,
         overdue_days=overdue_days,
         estimated_fine=estimated_fine,
@@ -84,6 +119,8 @@ def _fetch_enriched_loan(
     loan_id: str,
     ref_date: date | None = None,
 ) -> LoanOut:
+    ensure_auth_schema(conn)
+    ensure_loan_reminder_schema(conn)
     row = conn.execute(
         f"{_ENRICHED_LOAN_SELECT} WHERE l.loan_id = ?",
         (loan_id,),
@@ -126,6 +163,8 @@ def list_loans(
 
     ref_date = today if today is not None else date.today()
     with get_connection(db_path) as conn:
+        ensure_auth_schema(conn)
+        ensure_loan_reminder_schema(conn)
         rows = conn.execute(
             f"{_ENRICHED_LOAN_SELECT} ORDER BY l.borrow_date DESC, l.loan_id DESC"
         ).fetchall()
@@ -374,3 +413,146 @@ def return_loan(
         )
         conn.commit()
         return _fetch_enriched_loan(conn, clean_loan_id, ref_date=r_date)
+
+
+def _send_single_overdue_reminder(
+    conn: sqlite3.Connection,
+    loan: LoanOut,
+    *,
+    note: str | None = None,
+) -> LoanReminderResult:
+    if loan.status != "active" or not loan.is_overdue:
+        raise ValueError(
+            f"Chỉ có thể gửi email nhắc hạn cho phiếu đang mượn đã quá hạn (phiếu '{loan.loan_id}')."
+        )
+    if not loan.member_email:
+        member_label = loan.member_name or loan.member_id
+        raise ValueError(
+            f"Độc giả '{member_label}' ({loan.member_id}) chưa có địa chỉ email hợp lệ để gửi nhắc hạn."
+        )
+
+    book_title = loan.book_title or loan.book_id
+    member_name = loan.member_name or loan.member_id
+
+    delivery = mail_service.send_overdue_reminder_email(
+        to_email=loan.member_email,
+        member_name=member_name,
+        loan_id=loan.loan_id,
+        book_title=book_title,
+        due_date=loan.due_date,
+        overdue_days=loan.overdue_days,
+        estimated_fine=loan.estimated_fine,
+        custom_note=note,
+    )
+
+    reminded_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+    conn.execute(
+        "UPDATE loans SET last_reminded_at = ? WHERE loan_id = ?",
+        (reminded_at, loan.loan_id),
+    )
+    conn.commit()
+
+    if delivery == "smtp":
+        msg = f"Đã gửi email nhắc quá hạn tới {loan.member_email}."
+    else:
+        msg = (
+            f"Đã ghi nhận nhắc hạn tới {loan.member_email} "
+            "(chế độ mô phỏng — cấu hình SMTP_USER/SMTP_PASSWORD để gửi Gmail thật)."
+        )
+
+    return LoanReminderResult(
+        loan_id=loan.loan_id,
+        member_id=loan.member_id,
+        member_name=member_name,
+        book_title=book_title,
+        recipient_email=loan.member_email,
+        overdue_days=loan.overdue_days,
+        estimated_fine=loan.estimated_fine,
+        delivery=delivery,
+        reminded_at=reminded_at,
+        message=msg,
+    )
+
+
+def send_overdue_reminder(
+    loan_id: str,
+    *,
+    note: str | None = None,
+    today: date | None = None,
+    db_path: Path | None = None,
+) -> LoanReminderResult:
+    """Send an overdue reminder email for a single overdue active loan."""
+    clean_loan_id = loan_id.strip()
+    ref_date = today if today is not None else date.today()
+    with get_connection(db_path) as conn:
+        ensure_loan_reminder_schema(conn)
+        loan = _fetch_enriched_loan(conn, clean_loan_id, ref_date=ref_date)
+        return _send_single_overdue_reminder(conn, loan, note=note)
+
+
+def send_bulk_overdue_reminders(
+    *,
+    note: str | None = None,
+    today: date | None = None,
+    db_path: Path | None = None,
+) -> BulkReminderResponse:
+    """Send overdue reminder emails for all currently overdue active loans."""
+    ref_date = today if today is not None else date.today()
+    with get_connection(db_path) as conn:
+        ensure_auth_schema(conn)
+        ensure_loan_reminder_schema(conn)
+        rows = conn.execute(
+            f"{_ENRICHED_LOAN_SELECT} WHERE l.status = 'active' ORDER BY l.due_date ASC, l.loan_id ASC"
+        ).fetchall()
+        overdue_loans = [
+            loan for loan in (_row_to_loan_out(r, ref_date=ref_date) for r in rows) if loan.is_overdue
+        ]
+
+        results: list[LoanReminderResult] = []
+        skipped: list[BulkReminderFailure] = []
+        channels: set[str] = set()
+
+        for loan in overdue_loans:
+            try:
+                res = _send_single_overdue_reminder(conn, loan, note=note)
+                results.append(res)
+                channels.add(res.delivery)
+            except (ValueError, RuntimeError) as exc:
+                skipped.append(
+                    BulkReminderFailure(
+                        loan_id=loan.loan_id,
+                        member_name=loan.member_name or loan.member_id,
+                        reason=str(exc),
+                    )
+                )
+
+    if not channels:
+        delivery_summary = "none"
+    elif len(channels) == 1:
+        delivery_summary = next(iter(channels))
+    else:
+        delivery_summary = "mixed"
+
+    if not overdue_loans:
+        summary_msg = "Hiện không có phiếu mượn quá hạn nào cần gửi nhắc."
+    elif delivery_summary == "smtp":
+        summary_msg = f"Đã gửi {len(results)}/{len(overdue_loans)} email nhắc quá hạn qua Gmail."
+    elif delivery_summary == "console":
+        summary_msg = (
+            f"Đã ghi nhận {len(results)}/{len(overdue_loans)} nhắc hạn (chế độ mô phỏng — "
+            "cấu hình SMTP_USER/SMTP_PASSWORD để gửi Gmail thật)."
+        )
+    elif results:
+        summary_msg = f"Đã xử lý {len(results)}/{len(overdue_loans)} email nhắc quá hạn."
+    else:
+        summary_msg = f"Không gửi được email nào trong {len(overdue_loans)} phiếu quá hạn."
+
+    return BulkReminderResponse(
+        total_overdue=len(overdue_loans),
+        sent_count=len(results),
+        skipped_count=len(skipped),
+        delivery=delivery_summary,  # type: ignore[arg-type]
+        results=results,
+        skipped=skipped,
+        message=summary_msg,
+    )

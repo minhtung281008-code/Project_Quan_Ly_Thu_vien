@@ -11,6 +11,7 @@ import {
   Inbox,
   Mail,
   RefreshCw,
+  Send,
   Undo2,
 } from "lucide-react";
 import {
@@ -20,6 +21,8 @@ import {
   getLoans,
   getStats,
   returnLoan,
+  sendAllOverdueReminders,
+  sendLoanReminder,
   triggerSnapshot,
 } from "@/lib/api";
 import { formatDateVn, formatVnd } from "@/lib/format";
@@ -41,6 +44,8 @@ export default function AdminDashboardPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [filter, setFilter] = useState<QuickFilter>("all");
   const [busyLoanId, setBusyLoanId] = useState<string | null>(null);
+  const [remindingLoanId, setRemindingLoanId] = useState<string | null>(null);
+  const [remindingAll, setRemindingAll] = useState<boolean>(false);
   const [exportingCsv, setExportingCsv] = useState<boolean>(false);
   const [snapshotting, setSnapshotting] = useState<boolean>(false);
 
@@ -120,6 +125,50 @@ export default function AdminDashboardPage() {
       );
     } finally {
       setBusyLoanId(null);
+    }
+  };
+
+  const handleQuickRemind = async (loanId: string) => {
+    setRemindingLoanId(loanId);
+    try {
+      const res = await sendLoanReminder(loanId);
+      toast.success(
+        res.delivery === "smtp" ? "Đã gửi email nhắc quá hạn" : "Đã ghi nhận nhắc quá hạn",
+        res.message
+      );
+      await loadAll();
+    } catch (err) {
+      toast.error(
+        "Không thể gửi email nhắc hạn",
+        err instanceof ApiError ? err.detail : "Vui lòng thử lại."
+      );
+    } finally {
+      setRemindingLoanId(null);
+    }
+  };
+
+  const handleBulkRemind = async () => {
+    setRemindingAll(true);
+    try {
+      const res = await sendAllOverdueReminders();
+      if (res.sent_count > 0) {
+        toast.success(
+          `Đã nhắc ${res.sent_count}/${res.total_overdue} phiếu quá hạn`,
+          res.skipped_count > 0
+            ? `${res.message} (${res.skipped_count} phiếu bỏ qua do chưa có email).`
+            : res.message
+        );
+      } else {
+        toast.info("Không có email nào được gửi", res.message);
+      }
+      await loadAll();
+    } catch (err) {
+      toast.error(
+        "Lỗi gửi nhắc hàng loạt",
+        err instanceof ApiError ? err.detail : "Vui lòng thử lại."
+      );
+    } finally {
+      setRemindingAll(false);
     }
   };
 
@@ -488,32 +537,58 @@ export default function AdminDashboardPage() {
                         className="flex items-center justify-between gap-3 py-3"
                       >
                         <div className="min-w-0">
-                          <div className="truncate text-[15px] font-medium text-[#2E1417]">
-                            {item.member_name ?? item.member_id}
+                          <div className="flex items-center gap-1.5">
+                            <span className="truncate text-[15px] font-medium text-[#2E1417]">
+                              {item.member_name ?? item.member_id}
+                            </span>
+                            {item.last_reminded_at ? (
+                              <span className="shrink-0 rounded bg-[#D3F4E2] px-1.5 py-0.5 text-[10px] font-medium text-[#0B3B24]">
+                                Đã nhắc
+                              </span>
+                            ) : null}
                           </div>
                           <div className="truncate text-xs text-[#544340]">
                             {item.book_title ?? item.book_id} · Quá{" "}
                             {item.overdue_days ?? 0} ngày
                           </div>
+                          {item.member_email ? (
+                            <div className="font-mono truncate text-[11px] text-[#87726F]">
+                              {item.member_email}
+                            </div>
+                          ) : null}
                         </div>
-                        <Link
-                          href="/admin/loans"
-                          className="shrink-0 rounded-md border border-[#DAC1BD] px-2.5 py-1 text-xs font-medium text-[#5C1D13] hover:bg-[#FFF0F0]"
+                        <button
+                          type="button"
+                          disabled={remindingLoanId === item.loan_id}
+                          onClick={() => void handleQuickRemind(item.loan_id)}
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-[#DAC1BD] bg-white px-2.5 py-1 text-xs font-medium text-[#5C1D13] transition-colors hover:bg-[#FFF0F0] disabled:opacity-50"
                         >
-                          Xử lý
-                        </Link>
+                          <Send className="h-3 w-3" aria-hidden="true" />
+                          {remindingLoanId === item.loan_id ? "Đang gửi..." : "Gửi nhắc"}
+                        </button>
                       </li>
                     ))}
                   </ul>
                 )}
 
-                <footer className="flex justify-end border-t border-[#DAC1BD] pt-3">
+                <footer className="flex items-center justify-between gap-2 border-t border-[#DAC1BD] pt-3">
                   <Link
                     href="/admin/loans"
-                    className="rounded-md px-3 py-1.5 text-sm font-medium text-[#37608F] hover:bg-[#FFF0F0]"
+                    className="rounded-md px-2 py-1.5 text-xs font-medium text-[#37608F] hover:bg-[#FFF0F0]"
                   >
-                    Quản lý quá hạn ({stats.overdue_loans})
+                    Xem tất cả
                   </Link>
+                  <button
+                    type="button"
+                    disabled={remindingAll || stats.overdue_loans === 0}
+                    onClick={() => void handleBulkRemind()}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#5C1D13] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#793327] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+                    {remindingAll
+                      ? "Đang gửi..."
+                      : `Gửi nhắc tất cả (${stats.overdue_loans})`}
+                  </button>
                 </footer>
               </article>
 
