@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import os
 from pathlib import Path
 
@@ -58,7 +60,36 @@ def _parse_origins(raw: str) -> list[str]:
     return origins or ["http://localhost:3000", "http://127.0.0.1:3000"]
 
 
+def is_production(env: str | None = None) -> bool:
+    """Return True when APP_ENV indicates a production deployment (case-insensitive)."""
+    raw = env if env is not None else os.environ.get("APP_ENV", APP_ENV)
+    return raw.strip().lower() in {"production", "prod"}
+
+
+def validate_jwt_secret(secret: str, *, production: bool) -> None:
+    """Reject default or short signing secrets when running in production."""
+    cleaned = secret.strip()
+    if not cleaned:
+        raise RuntimeError("JWT_SECRET không được để trống.")
+    if production and (cleaned == _DEV_JWT_SECRET or len(cleaned) < 32):
+        raise RuntimeError(
+            "JWT_SECRET bắt buộc phải được cấu hình riêng (tối thiểu 32 ký tự) khi chạy production."
+        )
+
+
+def derive_subkey(master_secret: str, purpose: str) -> str:
+    """Derive a domain-separated HMAC-SHA256 subkey from the master secret."""
+    if not master_secret or not master_secret.strip():
+        raise ValueError("Master secret không được để trống.")
+    return hmac.new(
+        master_secret.encode("utf-8"),
+        purpose.encode("utf-8"),
+        hashlib.sha256,
+    ).hexdigest()
+
+
 APP_ENV: str = os.environ.get("APP_ENV", "development").strip() or "development"
+IS_PRODUCTION: bool = is_production(APP_ENV)
 APP_HOST: str = os.environ.get("APP_HOST", "127.0.0.1").strip() or "127.0.0.1"
 APP_PORT: int = _parse_int("APP_PORT", 8000)
 
@@ -69,18 +100,21 @@ _DEFAULT_EXPORT: str = "/tmp" if _IS_VERCEL else "data"
 DATABASE_PATH: Path = _resolve_path(os.environ.get("DATABASE_PATH", _DEFAULT_DB))
 EXPORT_DIR: Path = _resolve_path(os.environ.get("EXPORT_DIR", _DEFAULT_EXPORT))
 
-JWT_SECRET: str = (
-    os.environ.get("JWT_SECRET", "libraflow-dev-secret-change-me-at-least-32-chars").strip()
-    or "libraflow-dev-secret-change-me-at-least-32-chars"
-)
+_DEV_JWT_SECRET = "libraflow-dev-secret-change-me-at-least-32-chars"
+JWT_SECRET: str = os.environ.get("JWT_SECRET", _DEV_JWT_SECRET).strip() or _DEV_JWT_SECRET
+validate_jwt_secret(JWT_SECRET, production=IS_PRODUCTION)
+SESSION_SIGNING_SECRET: str = derive_subkey(JWT_SECRET, "session-cookie-v1")
+OTP_SIGNING_SECRET: str = derive_subkey(JWT_SECRET, "email-otp-v1")
 JWT_EXPIRE_MINUTES: int = _parse_int("JWT_EXPIRE_MINUTES", 480)
 SESSION_COOKIE_NAME: str = os.environ.get("SESSION_COOKIE_NAME", "libraflow_session").strip() or "libraflow_session"
 
+_DEFAULT_CORS_ORIGINS = (
+    "https://project-quan-ly-thu-vien.vercel.app"
+    if IS_PRODUCTION
+    else "http://localhost:3000,http://127.0.0.1:3000"
+)
 CORS_ORIGINS: list[str] = _parse_origins(
-    os.environ.get(
-        "CORS_ORIGINS",
-        "http://localhost:3000,http://127.0.0.1:3000,https://project-quan-ly-thu-vien.vercel.app",
-    )
+    os.environ.get("CORS_ORIGINS", _DEFAULT_CORS_ORIGINS)
 )
 
 LOAN_DAYS: int = _parse_int("LOAN_DAYS", 14)

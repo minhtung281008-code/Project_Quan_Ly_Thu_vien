@@ -11,8 +11,10 @@ import {
   Play,
   Presentation,
   RotateCcw,
+  ShieldAlert,
 } from "lucide-react";
 import { Navbar } from "@/components/layout/Navbar";
+import { useAuth } from "@/components/providers/AuthProvider";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 
@@ -126,6 +128,7 @@ const QA_ITEMS = [
 const TOTAL_SECONDS = 5 * 60;
 
 export default function DemoGuidePage() {
+  const { user, loading } = useAuth();
   const [secondsLeft, setSecondsLeft] = useState<number>(TOTAL_SECONDS);
   const [running, setRunning] = useState<boolean>(false);
   const [doneIds, setDoneIds] = useState<Record<string, boolean>>({});
@@ -144,6 +147,56 @@ export default function DemoGuidePage() {
     return () => window.clearInterval(id);
   }, [running, secondsLeft]);
 
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#FAF8F5]">
+        <Navbar />
+        <main className="mx-auto flex max-w-5xl items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
+          <div className="w-full max-w-md space-y-4 rounded-lg border border-[#E2D9CE] bg-white p-8">
+            <div className="h-6 w-1/2 animate-pulse rounded bg-[#EAE3D9]" />
+            <div className="h-4 w-3/4 animate-pulse rounded bg-[#F3EFE9]" />
+            <div className="h-11 w-full animate-pulse rounded bg-[#F3EFE9]" />
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  if (!user || user.role !== "librarian") {
+    return (
+      <div className="min-h-screen bg-[#FAF8F5]">
+        <Navbar />
+        <main className="mx-auto flex max-w-5xl items-center justify-center px-4 py-16 sm:px-6 lg:px-8">
+          <div className="w-full max-w-md rounded-lg border border-[#E2D9CE] bg-white p-8 text-center">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-lg bg-[#FDECEB] text-[#B42318]">
+              <ShieldAlert className="h-7 w-7" aria-hidden="true" />
+            </div>
+            <h1 className="font-headline mt-5 text-2xl font-bold text-[#1E1916]">
+              Chỉ dành cho Quản trị viên &amp; Thủ thư
+            </h1>
+            <p className="mt-2 text-sm text-[#5C534C]">
+              {user
+                ? "Tài khoản Độc giả không có quyền xem trang Demo 5 phút. Khu vực này chỉ dành cho tài khoản admin và nhân viên thư viện."
+                : "Trang Demo 5 phút chỉ dành cho admin và nhân viên thư viện. Vui lòng đăng nhập bằng tài khoản Thủ thư để tiếp tục."}
+            </p>
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
+              <Link href="/login">
+                <Button variant="primary" className="w-full sm:w-auto">
+                  Đăng nhập Thủ thư
+                </Button>
+              </Link>
+              <Link href="/">
+                <Button variant="outline" className="w-full sm:w-auto">
+                  Về Cổng độc giả
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
   const toggleDone = (stepId: string) => {
     setDoneIds((prev) => ({ ...prev, [stepId]: !prev[stepId] }));
   };
@@ -153,34 +206,34 @@ export default function DemoGuidePage() {
   const secs = String(secondsLeft % 60).padStart(2, "0");
 
   return (
-    <div className="min-h-screen bg-[#FFF8F7]">
+    <div className="min-h-screen bg-[#FAF8F5]">
       <Navbar />
       <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         {/* Header + Live 5:00 Timer */}
-        <section className="flex flex-col justify-between gap-5 rounded-md border border-[#DAC1BD] bg-[#FFF0F0] p-6 sm:flex-row sm:items-center">
+        <section className="flex flex-col justify-between gap-5 rounded-lg border border-[#E2D9CE] bg-[#F3EFE9] p-6 sm:flex-row sm:items-center">
           <div>
-            <div className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#5C1D13]">
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-[#6E2419]">
               <Presentation className="h-4 w-4" aria-hidden="true" />
               Kịch bản thuyết trình nhóm 3 thành viên
             </div>
-            <h1 className="font-display mt-1 text-3xl font-bold text-[#2E1417]">
+            <h1 className="font-display mt-1 text-3xl font-bold text-[#1E1916]">
               Hướng dẫn Demo 5 phút — Thư Viện Số
             </h1>
-            <p className="mt-1 text-sm text-[#544340]">
+            <p className="mt-1 text-sm text-[#5C534C]">
               Tiến độ trình bày:{" "}
-              <strong className="font-mono text-[#5C1D13]">
+              <strong className="font-mono text-[#6E2419]">
                 {completedCount}/{DEMO_STEPS.length}
               </strong>{" "}
-              chặng hoàn thành · Nhấn từng bước để đánh dấu và mở nhanh màn hình tương ứng.
+              chặng hoàn thành. Nhấn từng bước để đánh dấu và mở nhanh màn hình tương ứng.
             </p>
           </div>
 
-          <div className="flex flex-col items-start gap-2.5 rounded-md border border-[#DAC1BD] bg-white px-5 py-4 sm:items-end">
+          <div className="flex flex-col items-start gap-2.5 rounded-lg border border-[#E2D9CE] bg-white px-5 py-4 sm:items-end">
             <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-[#5C1D13]" aria-hidden="true" />
+              <Clock className="h-4 w-4 text-[#6E2419]" aria-hidden="true" />
               <span
                 className={`font-mono text-2xl font-bold tabular-nums ${
-                  secondsLeft <= 30 ? "text-[#BA1A1A]" : "text-[#2E1417]"
+                  secondsLeft <= 30 ? "text-[#B42318]" : "text-[#1E1916]"
                 }`}
               >
                 {mins}:{secs}
@@ -224,10 +277,10 @@ export default function DemoGuidePage() {
             return (
               <article
                 key={step.id}
-                className={`rounded-md border p-5 transition-colors ${
+                className={`rounded-lg border p-5 transition-colors ${
                   checked
-                    ? "border-[#1F6E4A]/40 bg-[#D3F4E2]/25"
-                    : "border-[#DAC1BD] bg-white"
+                    ? "border-[#1B5E4A]/35 bg-[#E6F2EE]/45"
+                    : "border-[#E2D9CE] bg-white"
                 }`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -236,22 +289,22 @@ export default function DemoGuidePage() {
                       type="button"
                       onClick={() => toggleDone(step.id)}
                       aria-label={`Đánh dấu bước ${index + 1}`}
-                      className="mt-0.5 cursor-pointer text-[#5C1D13]"
+                      className="mt-0.5 cursor-pointer text-[#6E2419]"
                     >
                       {checked ? (
-                        <CheckCircle2 className="h-5 w-5 text-[#1F6E4A]" />
+                        <CheckCircle2 className="h-5 w-5 text-[#1B5E4A]" />
                       ) : (
-                        <Circle className="h-5 w-5 text-[#87726F]" />
+                        <Circle className="h-5 w-5 text-[#7A6F66]" />
                       )}
                     </button>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono rounded bg-[#FFF0F0] px-2 py-0.5 text-xs font-medium text-[#5C1D13]">
+                        <span className="font-mono rounded bg-[#F3EFE9] px-2 py-0.5 text-xs font-medium text-[#6E2419]">
                           {step.timeRange}
                         </span>
                         <Badge variant="default">{step.speaker}</Badge>
                       </div>
-                      <h2 className="font-headline mt-2 text-xl font-bold text-[#2E1417]">
+                      <h2 className="font-headline mt-2 text-xl font-bold text-[#1E1916]">
                         Bước {index + 1}: {step.title}
                       </h2>
                     </div>
@@ -268,7 +321,7 @@ export default function DemoGuidePage() {
                   </Link>
                 </div>
 
-                <ul className="mt-3 list-disc space-y-1.5 pl-12 text-sm text-[#544340]">
+                <ul className="mt-3 list-disc space-y-1.5 pl-12 text-sm text-[#5C534C]">
                   {step.highlights.map((line) => (
                     <li key={line}>{line}</li>
                   ))}
@@ -279,15 +332,15 @@ export default function DemoGuidePage() {
         </section>
 
         {/* Q&A Cheat Sheet */}
-        <section className="rounded-md border border-[#DAC1BD] bg-white p-6">
-          <h2 className="font-headline text-xl font-bold text-[#2E1417]">
+        <section className="rounded-lg border border-[#E2D9CE] bg-white p-6">
+          <h2 className="font-headline text-xl font-bold text-[#1E1916]">
             Gợi ý trả lời nhanh khi Giảng viên hỏi đáp (Q&amp;A)
           </h2>
-          <div className="mt-4 divide-y divide-[#DAC1BD]">
+          <div className="mt-4 divide-y divide-[#E2D9CE]">
             {QA_ITEMS.map((item) => (
               <div key={item.q} className="py-3.5 first:pt-0 last:pb-0">
-                <p className="text-sm font-bold text-[#5C1D13]">{item.q}</p>
-                <p className="mt-1 text-sm text-[#544340]">{item.a}</p>
+                <p className="text-sm font-bold text-[#6E2419]">{item.q}</p>
+                <p className="mt-1 text-sm text-[#5C534C]">{item.a}</p>
               </div>
             ))}
           </div>

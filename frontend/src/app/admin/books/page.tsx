@@ -1,8 +1,10 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   BookMarked,
+  Compass,
   Edit3,
   Filter,
   Plus,
@@ -18,6 +20,7 @@ import {
 } from "@/lib/api";
 import type { BookRecord, BookSortField, SortOrder } from "@/types/library";
 import { useToast } from "@/components/providers/ToastProvider";
+import { Library3DModal } from "@/components/library/Library3DModal";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -41,12 +44,22 @@ const INITIAL_FORM: BookFormState = {
   total: "1",
 };
 
-export default function AdminBooksPage() {
+function AdminBooksContent() {
   const toast = useToast();
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get("q") ?? "";
 
   const [books, setBooks] = useState<BookRecord[]>([]);
+  const [allCategories, setAllCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [searchText, setSearchText] = useState<string>("");
+  const [searchText, setSearchText] = useState<string>(initialQuery);
+
+  useEffect(() => {
+    const qParam = searchParams.get("q");
+    if (qParam !== null) {
+      setSearchText(qParam);
+    }
+  }, [searchParams]);
   const [categoryFilter, setCategoryFilter] = useState<string>("");
   const [onlyAvailable, setOnlyAvailable] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<BookSortField>("book_id");
@@ -61,8 +74,18 @@ export default function AdminBooksPage() {
 
   const [deletingBook, setDeletingBook] = useState<BookRecord | null>(null);
   const [deleting, setDeleting] = useState<boolean>(false);
+  const [simulatorOpen, setSimulatorOpen] = useState<boolean>(false);
+  const [simulatorBook, setSimulatorBook] = useState<BookRecord | null>(null);
+
+  const openSimulator = (book: BookRecord | null = null) => {
+    setSimulatorBook(book);
+    setSimulatorOpen(true);
+  };
+
+  const requestSeqRef = useRef<number>(0);
 
   const loadBooks = useCallback(async () => {
+    const seq = ++requestSeqRef.current;
     setLoading(true);
     try {
       const data = await getBooks({
@@ -73,13 +96,30 @@ export default function AdminBooksPage() {
         order: sortOrder,
         deleted: false,
       });
+      if (seq !== requestSeqRef.current) return;
       setBooks(data);
+      setAllCategories((prev) => {
+        const merged = new Set(prev);
+        let changed = false;
+        for (const item of data) {
+          if (item.category && !merged.has(item.category)) {
+            merged.add(item.category);
+            changed = true;
+          }
+        }
+        return changed
+          ? Array.from(merged).sort((a, b) => a.localeCompare(b, "vi"))
+          : prev;
+      });
     } catch (err) {
+      if (seq !== requestSeqRef.current) return;
       const msg =
         err instanceof ApiError ? err.detail : "Không thể tải danh sách sách.";
       toast.error("Lỗi tải dữ liệu", msg);
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, [searchText, categoryFilter, onlyAvailable, sortBy, sortOrder, toast]);
 
@@ -89,14 +129,6 @@ export default function AdminBooksPage() {
     }, 220);
     return () => clearTimeout(timer);
   }, [loadBooks]);
-
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    books.forEach((b) => {
-      if (b.category) set.add(b.category);
-    });
-    return Array.from(set).sort((a, b) => a.localeCompare(b, "vi"));
-  }, [books]);
 
   const openCreateModal = () => {
     setEditingBook(null);
@@ -206,32 +238,42 @@ export default function AdminBooksPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#2E1417] sm:text-3xl">
+          <h1 className="font-headline text-3xl font-bold tracking-tight text-[#1E1916]">
             Quản lý Sách
           </h1>
-          <p className="mt-1 text-sm text-[#544340]">
+          <p className="mt-1 text-sm text-[#5C534C]">
             Thêm mới, cập nhật tồn kho, tìm kiếm, sắp xếp và xóa mềm đầu sách.
           </p>
         </div>
-        <Button
-          variant="primary"
-          size="md"
-          onClick={openCreateModal}
-          icon={<Plus className="h-4 w-4" />}
-        >
-          Thêm sách mới
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="md"
+            onClick={() => openSimulator(null)}
+            icon={<Compass className="h-4 w-4 text-[#6E2419]" />}
+          >
+            Bản đồ kệ 3D
+          </Button>
+          <Button
+            variant="primary"
+            size="md"
+            onClick={openCreateModal}
+            icon={<Plus className="h-4 w-4" />}
+          >
+            Thêm sách mới
+          </Button>
+        </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="rounded-2xl border border-[#DAC1BD] bg-white p-4 shadow-2xs">
+      <div className="rounded-lg border border-[#E2D9CE] bg-white p-4">
         <div className="grid gap-3 md:grid-cols-12">
           <div className="relative md:col-span-5">
             <label htmlFor="admin-books-search" className="sr-only">
               Tìm kiếm sách
             </label>
             <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#544340]"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#7A6F66]"
               aria-hidden="true"
             />
             <input
@@ -240,7 +282,7 @@ export default function AdminBooksPage() {
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
               placeholder="Tìm theo mã sách, tên sách, tác giả..."
-              className="min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white py-2 pr-4 pl-10 text-sm text-[#2E1417] placeholder:text-slate-400 focus:border-[#5C1D13] focus:outline-none"
+              className="min-h-[42px] w-full rounded-md border border-[#E2D9CE] bg-white py-2 pr-4 pl-10 text-sm text-[#1E1916] placeholder:text-[#7A6F66] focus:border-[#6E2419] focus:outline-none"
             />
           </div>
 
@@ -249,17 +291,17 @@ export default function AdminBooksPage() {
               Lọc thể loại
             </label>
             <Filter
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#544340]"
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#7A6F66]"
               aria-hidden="true"
             />
             <select
               id="admin-books-category"
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="min-h-[42px] w-full cursor-pointer rounded-xl border border-[#CBD5E1] bg-white py-2 pr-8 pl-9 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+              className="min-h-[42px] w-full cursor-pointer rounded-md border border-[#E2D9CE] bg-white py-2 pr-8 pl-9 text-sm text-[#1E1916] focus:border-[#6E2419] focus:outline-none"
             >
               <option value="">Tất cả thể loại</option>
-              {categories.map((cat) => (
+              {allCategories.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
                 </option>
@@ -282,7 +324,7 @@ export default function AdminBooksPage() {
                 setSortBy(field);
                 setSortOrder(ord);
               }}
-              className="min-h-[42px] w-full cursor-pointer rounded-xl border border-[#CBD5E1] bg-white px-3 py-2 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+              className="min-h-[42px] w-full cursor-pointer rounded-md border border-[#E2D9CE] bg-white px-3 py-2 text-sm text-[#1E1916] focus:border-[#6E2419] focus:outline-none"
             >
               <option value="book_id:asc">Mã (A → Z)</option>
               <option value="title:asc">Tên (A → Z)</option>
@@ -291,12 +333,12 @@ export default function AdminBooksPage() {
             </select>
           </div>
 
-          <label className="flex min-h-[42px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#CBD5E1] bg-[#FFF0F0] px-3 text-xs font-semibold text-[#2E1417] select-none md:col-span-2">
+          <label className="flex min-h-[42px] cursor-pointer items-center justify-center gap-2 rounded-md border border-[#E2D9CE] bg-[#F3EFE9] px-3 text-xs font-semibold text-[#1E1916] select-none hover:bg-[#EAE3D9] md:col-span-2">
             <input
               type="checkbox"
               checked={onlyAvailable}
               onChange={(e) => setOnlyAvailable(e.target.checked)}
-              className="h-4 w-4 cursor-pointer rounded border-slate-300 text-[#5C1D13]"
+              className="h-4 w-4 cursor-pointer rounded border-[#E2D9CE] accent-[#6E2419]"
             />
             Còn bản
           </label>
@@ -305,7 +347,7 @@ export default function AdminBooksPage() {
 
       {/* Table */}
       {loading ? (
-        <div className="h-64 animate-pulse rounded-2xl border border-[#DAC1BD] bg-white" />
+        <div className="h-64 animate-pulse rounded-lg border border-[#E2D9CE] bg-white" />
       ) : books.length === 0 ? (
         <EmptyState
           icon={<BookMarked className="h-6 w-6" />}
@@ -318,10 +360,10 @@ export default function AdminBooksPage() {
           }
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#DAC1BD] bg-white shadow-2xs">
+        <div className="overflow-hidden rounded-lg border border-[#E2D9CE] bg-white">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#DAC1BD] text-left text-sm">
-              <thead className="bg-[#FFF8F7] text-xs font-bold uppercase tracking-wider text-[#544340]">
+            <table className="min-w-full divide-y divide-[#E2D9CE] text-left text-sm">
+              <thead className="bg-[#F3EFE9] text-xs font-semibold text-[#5C534C]">
                 <tr>
                   <th className="px-4 py-3.5">Mã sách</th>
                   <th className="px-4 py-3.5">Tên sách & Tác giả</th>
@@ -331,23 +373,23 @@ export default function AdminBooksPage() {
                   <th className="px-4 py-3.5 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DAC1BD] bg-white">
+              <tbody className="divide-y divide-[#E2D9CE] bg-white">
                 {books.map((book) => (
                   <tr
                     key={book.book_id}
-                    className="transition-colors hover:bg-[#FFF0F0]/80"
+                    className="transition-colors hover:bg-[#FAF8F5]"
                   >
-                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-bold text-[#5C1D13]">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-medium text-[#6E2419]">
                       {book.book_id}
                     </td>
                     <td className="px-4 py-3.5">
-                      <p className="font-bold text-[#2E1417]">{book.title}</p>
-                      <p className="text-xs text-[#544340]">{book.author}</p>
+                      <p className="font-bold text-[#1E1916]">{book.title}</p>
+                      <p className="text-xs text-[#5C534C]">{book.author}</p>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-[#544340]">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-[#5C534C]">
                       {book.category}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-[#544340]">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-[#5C534C]">
                       {book.year}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5">
@@ -357,6 +399,14 @@ export default function AdminBooksPage() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-right">
                       <div className="inline-flex items-center gap-2">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => openSimulator(book)}
+                          aria-label={`Định vị kệ 3D cho ${book.book_id}`}
+                          title="Định vị kệ 3D"
+                          icon={<Compass className="h-3.5 w-3.5 text-[#6E2419]" />}
+                        />
                         <Button
                           variant="outline"
                           size="sm"
@@ -369,7 +419,7 @@ export default function AdminBooksPage() {
                           variant="ghost"
                           size="sm"
                           onClick={() => setDeletingBook(book)}
-                          className="text-[#BA1A1A] hover:bg-red-50 hover:text-[#B91C1C]"
+                          className="text-[#B42318] hover:bg-[#FDECEB] hover:text-[#912018]"
                           icon={<Trash2 className="h-3.5 w-3.5" />}
                         >
                           Xóa
@@ -395,7 +445,7 @@ export default function AdminBooksPage() {
           {formError ? (
             <div
               role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+              className="rounded-md border border-[#B42318]/25 bg-[#FDECEB] px-3.5 py-2.5 text-xs font-medium text-[#B42318]"
             >
               {formError}
             </div>
@@ -403,7 +453,7 @@ export default function AdminBooksPage() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="book-id" className="block text-sm font-semibold text-[#2E1417]">
+              <label htmlFor="book-id" className="block text-sm font-semibold text-[#1E1916]">
                 Mã sách
               </label>
               <input
@@ -414,11 +464,11 @@ export default function AdminBooksPage() {
                 value={form.book_id}
                 onChange={(e) => setForm((prev) => ({ ...prev, book_id: e.target.value }))}
                 placeholder="VD: B005"
-                className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] disabled:bg-[#FFE9E9] disabled:text-slate-500 focus:border-[#5C1D13] focus:outline-none"
+                className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#E2D9CE] bg-white px-3.5 text-sm text-[#1E1916] placeholder:text-[#7A6F66] disabled:bg-[#EAE3D9] disabled:text-[#5C534C] focus:border-[#6E2419] focus:outline-none"
               />
             </div>
             <div>
-              <label htmlFor="book-category" className="block text-sm font-semibold text-[#2E1417]">
+              <label htmlFor="book-category" className="block text-sm font-semibold text-[#1E1916]">
                 Thể loại
               </label>
               <input
@@ -428,13 +478,13 @@ export default function AdminBooksPage() {
                 value={form.category}
                 onChange={(e) => setForm((prev) => ({ ...prev, category: e.target.value }))}
                 placeholder="VD: Công nghệ thông tin"
-                className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+                className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#E2D9CE] bg-white px-3.5 text-sm text-[#1E1916] placeholder:text-[#7A6F66] focus:border-[#6E2419] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="book-title" className="block text-sm font-semibold text-[#2E1417]">
+            <label htmlFor="book-title" className="block text-sm font-semibold text-[#1E1916]">
               Tên sách
             </label>
             <input
@@ -444,12 +494,12 @@ export default function AdminBooksPage() {
               value={form.title}
               onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
               placeholder="Nhập tên đầu sách"
-              className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+              className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#E2D9CE] bg-white px-3.5 text-sm text-[#1E1916] placeholder:text-[#7A6F66] focus:border-[#6E2419] focus:outline-none"
             />
           </div>
 
           <div>
-            <label htmlFor="book-author" className="block text-sm font-semibold text-[#2E1417]">
+            <label htmlFor="book-author" className="block text-sm font-semibold text-[#1E1916]">
               Tác giả
             </label>
             <input
@@ -459,13 +509,13 @@ export default function AdminBooksPage() {
               value={form.author}
               onChange={(e) => setForm((prev) => ({ ...prev, author: e.target.value }))}
               placeholder="Nhập tên tác giả"
-              className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+              className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#E2D9CE] bg-white px-3.5 text-sm text-[#1E1916] placeholder:text-[#7A6F66] focus:border-[#6E2419] focus:outline-none"
             />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor="book-year" className="block text-sm font-semibold text-[#2E1417]">
+              <label htmlFor="book-year" className="block text-sm font-semibold text-[#1E1916]">
                 Năm xuất bản
               </label>
               <input
@@ -476,11 +526,11 @@ export default function AdminBooksPage() {
                 required
                 value={form.year}
                 onChange={(e) => setForm((prev) => ({ ...prev, year: e.target.value }))}
-                className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+                className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#E2D9CE] bg-white px-3.5 text-sm text-[#1E1916] focus:border-[#6E2419] focus:outline-none"
               />
             </div>
             <div>
-              <label htmlFor="book-total" className="block text-sm font-semibold text-[#2E1417]">
+              <label htmlFor="book-total" className="block text-sm font-semibold text-[#1E1916]">
                 Tổng số bản
               </label>
               <input
@@ -490,7 +540,7 @@ export default function AdminBooksPage() {
                 required
                 value={form.total}
                 onChange={(e) => setForm((prev) => ({ ...prev, total: e.target.value }))}
-                className="mt-1.5 min-h-[42px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+                className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#E2D9CE] bg-white px-3.5 text-sm text-[#1E1916] focus:border-[#6E2419] focus:outline-none"
               />
             </div>
           </div>
@@ -515,9 +565,9 @@ export default function AdminBooksPage() {
       >
         {deletingBook ? (
           <div className="space-y-4">
-            <div className="rounded-xl border border-[#DAC1BD] bg-[#FFF8F7] p-4 text-sm">
-              <p className="font-bold text-[#2E1417]">{deletingBook.title}</p>
-              <p className="mt-1 text-xs text-[#544340]">
+            <div className="rounded-lg border border-[#E2D9CE] bg-[#FAF8F5] p-4 text-sm">
+              <p className="font-bold text-[#1E1916]">{deletingBook.title}</p>
+              <p className="mt-1 text-xs text-[#5C534C]">
                 Mã sách: {deletingBook.book_id} • Tác giả: {deletingBook.author}
               </p>
             </div>
@@ -536,6 +586,27 @@ export default function AdminBooksPage() {
           </div>
         ) : null}
       </Modal>
+
+      <Library3DModal
+        open={simulatorOpen}
+        onClose={() => setSimulatorOpen(false)}
+        book={simulatorBook}
+      />
     </div>
+  );
+}
+
+export default function AdminBooksPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <div className="h-12 w-64 animate-pulse rounded-md bg-[#EAE3D9]" />
+          <div className="h-64 animate-pulse rounded-lg border border-[#E2D9CE] bg-white" />
+        </div>
+      }
+    >
+      <AdminBooksContent />
+    </Suspense>
   );
 }

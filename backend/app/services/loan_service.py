@@ -346,32 +346,48 @@ def renew_loan(
     ref_date = today if today is not None else date.today()
 
     with get_connection(db_path) as conn:
-        loan = conn.execute(
-            "SELECT loan_id, member_id, due_date, renew_count, status FROM loans WHERE loan_id = ?",
-            (clean_loan_id,),
-        ).fetchone()
-        if loan is None:
-            raise LookupError(f"Không tìm thấy phiếu mượn '{clean_loan_id}'.")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            loan = conn.execute(
+                "SELECT loan_id, member_id, due_date, renew_count, status FROM loans WHERE loan_id = ?",
+                (clean_loan_id,),
+            ).fetchone()
+            if loan is None:
+                raise LookupError(f"Không tìm thấy phiếu mượn '{clean_loan_id}'.")
 
-        if requester_role == "reader" and str(loan["member_id"]) != (requester_member_id or ""):
-            raise PermissionError("Bạn đọc chỉ được phép gia hạn phiếu mượn của chính mình.")
+            if requester_role == "reader":
+                if str(loan["member_id"]) != (requester_member_id or ""):
+                    raise PermissionError("Bạn đọc chỉ được phép gia hạn phiếu mượn của chính mình.")
+                m_row = conn.execute(
+                    "SELECT is_deleted FROM members WHERE member_id = ?",
+                    (str(loan["member_id"]),),
+                ).fetchone()
+                if m_row is not None and bool(m_row["is_deleted"]):
+                    raise PermissionError("Tài khoản bạn đọc đã bị tạm khóa, không thể gia hạn.")
 
-        if str(loan["status"]) != "active":
-            raise ValueError("Chỉ có thể gia hạn phiếu đang ở trạng thái đang mượn.")
+            if str(loan["status"]) != "active":
+                raise ValueError("Chỉ có thể gia hạn phiếu đang ở trạng thái đang mượn.")
 
-        if int(loan["renew_count"]) >= 1:
-            raise ValueError("Phiếu mượn đã đạt số lần gia hạn tối đa (1 lần).")
+            if int(loan["renew_count"]) >= 1:
+                raise ValueError("Phiếu mượn đã đạt số lần gia hạn tối đa (1 lần).")
 
-        current_due = _parse_iso_date(str(loan["due_date"]))
-        if ref_date > current_due:
-            raise ValueError("Không thể gia hạn phiếu mượn đã quá hạn trả.")
+            current_due = _parse_iso_date(str(loan["due_date"]))
+            if ref_date > current_due:
+                raise ValueError("Không thể gia hạn phiếu mượn đã quá hạn trả.")
 
-        new_due = current_due + timedelta(days=RENEW_DAYS)
-        conn.execute(
-            "UPDATE loans SET due_date = ?, renew_count = renew_count + 1 WHERE loan_id = ?",
-            (new_due.isoformat(), clean_loan_id),
-        )
-        conn.commit()
+            new_due = current_due + timedelta(days=RENEW_DAYS)
+            cursor = conn.execute(
+                "UPDATE loans SET due_date = ?, renew_count = renew_count + 1 "
+                "WHERE loan_id = ? AND status = 'active' AND renew_count = 0",
+                (new_due.isoformat(), clean_loan_id),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError("Phiếu mượn đã đạt số lần gia hạn tối đa hoặc không còn hợp lệ.")
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
         return _fetch_enriched_loan(conn, clean_loan_id, ref_date=ref_date)
 
 

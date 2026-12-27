@@ -17,18 +17,30 @@ def get_connection(db_path: Path | None = None) -> Iterator[sqlite3.Connection]:
     target_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(target_path)
     conn.row_factory = sqlite3.Row
+    conn.create_function(
+        "vn_lower",
+        1,
+        lambda s: s.casefold() if isinstance(s, str) else s,
+    )
     try:
         conn.execute("PRAGMA foreign_keys = ON;")
+        conn.execute("PRAGMA busy_timeout = 5000;")
+        try:
+            conn.execute("PRAGMA journal_mode = WAL;")
+        except sqlite3.OperationalError:
+            pass
         yield conn
     finally:
         conn.close()
 
 
 def ensure_auth_schema(conn: sqlite3.Connection) -> None:
-    """Idempotently add the email column and the email_otps table to older databases."""
+    """Idempotently add auth columns and OTP/rate-limit tables to older databases."""
     columns = {str(row[1]).lower() for row in conn.execute("PRAGMA table_info(accounts)").fetchall()}
     if columns and "email" not in columns:
         conn.execute("ALTER TABLE accounts ADD COLUMN email TEXT")
+    if columns and "token_version" not in columns:
+        conn.execute("ALTER TABLE accounts ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0")
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS email_otps (
@@ -45,6 +57,25 @@ def ensure_auth_schema(conn: sqlite3.Connection) -> None:
     )
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_email_otps_lookup ON email_otps (email, purpose)"
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS otp_rate_limits (
+            email TEXT NOT NULL,
+            purpose TEXT NOT NULL CHECK(purpose IN ('register', 'login')),
+            last_sent_at INTEGER NOT NULL,
+            PRIMARY KEY (email, purpose)
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS auth_rate_limits (
+            bucket_key TEXT PRIMARY KEY,
+            count INTEGER NOT NULL,
+            window_start INTEGER NOT NULL
+        )
+        """
     )
     conn.commit()
 

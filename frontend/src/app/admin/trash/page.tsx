@@ -92,10 +92,10 @@ export default function AdminTrashPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#2E1417] sm:text-3xl">
+          <h1 className="font-headline text-3xl font-bold tracking-tight text-[#1E1916]">
             Thùng rác & Khôi phục
           </h1>
-          <p className="mt-1 text-sm text-[#544340]">
+          <p className="mt-1 text-sm text-[#5C534C]">
             Quản lý các đầu sách và hồ sơ bạn đọc đã xóa mềm, hỗ trợ khôi phục chỉ với 1
             thao tác.
           </p>
@@ -111,14 +111,14 @@ export default function AdminTrashPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1.5 rounded-2xl bg-[#FFF0F0] p-1.5 w-fit">
+      <div className="flex w-fit gap-1.5 rounded-md bg-[#F3EFE9] p-1">
         <button
           type="button"
           onClick={() => setActiveTab("books")}
-          className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl px-4 py-1.5 text-sm font-bold transition-all ${
+          className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-md px-4 py-1.5 text-sm font-semibold transition-colors ${
             activeTab === "books"
-              ? "bg-white text-[#5C1D13] shadow-2xs"
-              : "text-[#544340] hover:text-[#2E1417]"
+              ? "bg-white text-[#6E2419] shadow-xs"
+              : "text-[#5C534C] hover:text-[#1E1916]"
           }`}
         >
           <BookMarked className="h-4 w-4" aria-hidden="true" />
@@ -127,10 +127,10 @@ export default function AdminTrashPage() {
         <button
           type="button"
           onClick={() => setActiveTab("members")}
-          className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-xl px-4 py-1.5 text-sm font-bold transition-all ${
+          className={`inline-flex min-h-[40px] cursor-pointer items-center gap-2 rounded-md px-4 py-1.5 text-sm font-semibold transition-colors ${
             activeTab === "members"
-              ? "bg-white text-[#5C1D13] shadow-2xs"
-              : "text-[#544340] hover:text-[#2E1417]"
+              ? "bg-white text-[#6E2419] shadow-xs"
+              : "text-[#5C534C] hover:text-[#1E1916]"
           }`}
         >
           <Users className="h-4 w-4" aria-hidden="true" />
@@ -140,7 +140,7 @@ export default function AdminTrashPage() {
 
       {/* Content */}
       {loading ? (
-        <div className="h-60 animate-pulse rounded-2xl border border-[#DAC1BD] bg-white" />
+        <div className="h-60 animate-pulse rounded-lg border border-[#E2D9CE] bg-white" />
       ) : activeTab === "books" ? (
         deletedBooks.length === 0 ? (
           <EmptyState
@@ -149,10 +149,10 @@ export default function AdminTrashPage() {
             description="Không có đầu sách nào đang ở trạng thái xóa mềm."
           />
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-[#DAC1BD] bg-white shadow-2xs">
+          <div className="overflow-hidden rounded-lg border border-[#E2D9CE] bg-white">
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-[#DAC1BD] text-left text-sm">
-                <thead className="bg-[#FFF8F7] text-xs font-bold uppercase tracking-wider text-[#544340]">
+              <table className="min-w-full divide-y divide-[#E2D9CE] text-left text-sm">
+                <thead className="bg-[#F3EFE9] text-xs font-semibold text-[#5C534C]">
                   <tr>
                     <th className="px-4 py-3.5">Mã sách</th>
                     <th className="px-4 py-3.5">Tên sách & Tác giả</th>
@@ -161,17 +161,17 @@ export default function AdminTrashPage() {
                     <th className="px-4 py-3.5 text-right">Khôi phục</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DAC1BD] bg-white">
+                <tbody className="divide-y divide-[#E2D9CE] bg-white">
                   {deletedBooks.map((book) => (
-                    <tr key={book.book_id} className="hover:bg-[#FFF0F0]/80">
-                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-bold text-[#544340]">
+                    <tr key={book.book_id} className="hover:bg-[#FAF8F5]">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-medium text-[#5C534C]">
                         {book.book_id}
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="font-bold text-[#2E1417]">{book.title}</p>
-                        <p className="text-xs text-[#544340]">{book.author}</p>
+                        <p className="font-bold text-[#1E1916]">{book.title}</p>
+                        <p className="text-xs text-[#5C534C]">{book.author}</p>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-[#544340]">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-[#5C534C]">
                         {book.category}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5">
@@ -204,10 +204,10 @@ export default function AdminTrashPage() {
           description="Không có hồ sơ bạn đọc nào đang ở trạng thái xóa mềm."
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#DAC1BD] bg-white shadow-2xs">
+        <div className="overflow-hidden rounded-lg border border-[#E2D9CE] bg-white">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#DAC1BD] text-left text-sm">
-              <thead className="bg-[#FFF8F7] text-xs font-bold uppercase tracking-wider text-[#544340]">
+            <table className="min-w-full divide-y divide-[#E2D9CE] text-left text-sm">
+              <thead className="bg-[#F3EFE9] text-xs font-semibold text-[#5C534C]">
                 <tr>
                   <th className="px-4 py-3.5">Mã bạn đọc</th>
                   <th className="px-4 py-3.5">Họ và tên</th>
@@ -215,16 +215,16 @@ export default function AdminTrashPage() {
                   <th className="px-4 py-3.5 text-right">Khôi phục</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DAC1BD] bg-white">
+              <tbody className="divide-y divide-[#E2D9CE] bg-white">
                 {deletedMembers.map((member) => (
-                  <tr key={member.member_id} className="hover:bg-[#FFF0F0]/80">
-                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-bold text-[#544340]">
+                  <tr key={member.member_id} className="hover:bg-[#FAF8F5]">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-medium text-[#5C534C]">
                       {member.member_id}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3.5 font-bold text-[#2E1417]">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-bold text-[#1E1916]">
                       {member.name}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-[#544340]">
+                    <td className="whitespace-nowrap px-4 py-3.5 text-[#5C534C]">
                       {member.contact}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3.5 text-right">

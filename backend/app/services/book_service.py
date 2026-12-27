@@ -64,14 +64,14 @@ def list_books(
     params: list[Any] = [1 if deleted else 0]
 
     if q and q.strip():
-        keyword = f"%{q.strip().lower()}%"
+        keyword = f"%{q.strip().casefold()}%"
         conditions.append(
-            "(LOWER(book_id) LIKE ? OR LOWER(title) LIKE ? OR LOWER(author) LIKE ? OR LOWER(category) LIKE ?)"
+            "(vn_lower(book_id) LIKE ? OR vn_lower(title) LIKE ? OR vn_lower(author) LIKE ? OR vn_lower(category) LIKE ?)"
         )
         params.extend([keyword, keyword, keyword, keyword])
 
     if category and category.strip():
-        conditions.append("LOWER(category) = LOWER(?)")
+        conditions.append("vn_lower(category) = vn_lower(?)")
         params.append(category.strip())
 
     if only_available:
@@ -89,12 +89,12 @@ def list_books(
 
 
 def get_book(book_id: str, *, db_path: Path | None = None) -> BookOut:
-    """Fetch a single book by its book_id."""
+    """Fetch a single book by its book_id (case-insensitive)."""
     normalized_id = book_id.strip()
     with get_connection(db_path) as conn:
         row = conn.execute(
             "SELECT book_id, title, author, category, year, total, available, is_deleted "
-            "FROM books WHERE book_id = ?",
+            "FROM books WHERE vn_lower(book_id) = vn_lower(?)",
             (normalized_id,),
         ).fetchone()
     if row is None:
@@ -120,18 +120,21 @@ def create_book(payload: BookCreate, *, db_path: Path | None = None) -> BookOut:
 
     with get_connection(db_path) as conn:
         existing = conn.execute(
-            "SELECT book_id FROM books WHERE book_id = ?",
+            "SELECT book_id FROM books WHERE vn_lower(book_id) = vn_lower(?)",
             (book_id,),
         ).fetchone()
         if existing is not None:
             raise ValueError(f"Mã sách '{book_id}' đã tồn tại.")
 
-        conn.execute(
-            "INSERT INTO books (book_id, title, author, category, year, total, available, is_deleted) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
-            (book_id, title, author, category, payload.year, payload.total, available),
-        )
-        conn.commit()
+        try:
+            conn.execute(
+                "INSERT INTO books (book_id, title, author, category, year, total, available, is_deleted) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 0)",
+                (book_id, title, author, category, payload.year, payload.total, available),
+            )
+            conn.commit()
+        except sqlite3.IntegrityError as exc:
+            raise ValueError(f"Mã sách '{book_id}' đã tồn tại.") from exc
 
         row = conn.execute(
             "SELECT book_id, title, author, category, year, total, available, is_deleted "
@@ -154,11 +157,12 @@ def update_book(
     with get_connection(db_path) as conn:
         existing = conn.execute(
             "SELECT book_id, title, author, category, year, total, available, is_deleted "
-            "FROM books WHERE book_id = ?",
+            "FROM books WHERE vn_lower(book_id) = vn_lower(?)",
             (normalized_id,),
         ).fetchone()
         if existing is None:
             raise LookupError(f"Không tìm thấy sách với mã '{normalized_id}'.")
+        canonical_id = str(existing["book_id"])
         if bool(existing["is_deleted"]):
             raise ValueError("Không thể cập nhật sách đang nằm trong thùng rác. Hãy khôi phục trước.")
 
@@ -171,7 +175,12 @@ def update_book(
         new_year = payload.year if payload.year is not None else int(existing["year"])
         old_total = int(existing["total"])
         old_available = int(existing["available"])
-        borrowed_count = max(0, old_total - old_available)
+        active_row = conn.execute(
+            "SELECT COUNT(*) AS cnt FROM loans WHERE book_id = ? AND status = 'active'",
+            (canonical_id,),
+        ).fetchone()
+        active_loans = int(active_row["cnt"]) if active_row is not None else 0
+        borrowed_count = max(active_loans, old_total - old_available)
 
         new_total = payload.total if payload.total is not None else old_total
         if payload.available is not None:
@@ -181,24 +190,32 @@ def update_book(
         else:
             new_available = old_available
 
+        if new_total < active_loans:
+            raise ValueError(
+                f"Tổng số bản mới ({new_total}) nhỏ hơn số bản đang được mượn ({active_loans})."
+            )
         if new_available < 0:
             raise ValueError(
                 f"Tổng số bản mới ({new_total}) nhỏ hơn số bản đang được mượn ({borrowed_count})."
             )
         if new_available > new_total:
             raise ValueError("Số bản khả dụng không được lớn hơn tổng số bản.")
+        if new_total - new_available < active_loans:
+            raise ValueError(
+                f"Số bản khả dụng mới ({new_available}) không hợp lệ vì đang có {active_loans} phiếu mượn hoạt động."
+            )
 
         conn.execute(
             "UPDATE books SET title = ?, author = ?, category = ?, year = ?, total = ?, available = ? "
             "WHERE book_id = ?",
-            (new_title, new_author, new_category, new_year, new_total, new_available, normalized_id),
+            (new_title, new_author, new_category, new_year, new_total, new_available, canonical_id),
         )
         conn.commit()
 
         row = conn.execute(
             "SELECT book_id, title, author, category, year, total, available, is_deleted "
             "FROM books WHERE book_id = ?",
-            (normalized_id,),
+            (canonical_id,),
         ).fetchone()
 
     assert row is not None
@@ -210,33 +227,34 @@ def soft_delete_book(book_id: str, *, db_path: Path | None = None) -> BookOut:
     normalized_id = book_id.strip()
     with get_connection(db_path) as conn:
         existing = conn.execute(
-            "SELECT book_id, is_deleted FROM books WHERE book_id = ?",
+            "SELECT book_id, is_deleted FROM books WHERE vn_lower(book_id) = vn_lower(?)",
             (normalized_id,),
         ).fetchone()
         if existing is None:
             raise LookupError(f"Không tìm thấy sách với mã '{normalized_id}'.")
+        canonical_id = str(existing["book_id"])
         if bool(existing["is_deleted"]):
-            raise ValueError(f"Sách '{normalized_id}' đã nằm trong thùng rác.")
+            raise ValueError(f"Sách '{canonical_id}' đã nằm trong thùng rác.")
 
         active_loans = conn.execute(
             "SELECT COUNT(*) AS cnt FROM loans WHERE book_id = ? AND status = 'active'",
-            (normalized_id,),
+            (canonical_id,),
         ).fetchone()
         if active_loans is not None and int(active_loans["cnt"]) > 0:
             raise ValueError(
-                f"Không thể xóa sách '{normalized_id}' vì đang có phiếu mượn hoạt động."
+                f"Không thể xóa sách '{canonical_id}' vì đang có phiếu mượn hoạt động."
             )
 
         conn.execute(
             "UPDATE books SET is_deleted = 1 WHERE book_id = ?",
-            (normalized_id,),
+            (canonical_id,),
         )
         conn.commit()
 
         row = conn.execute(
             "SELECT book_id, title, author, category, year, total, available, is_deleted "
             "FROM books WHERE book_id = ?",
-            (normalized_id,),
+            (canonical_id,),
         ).fetchone()
 
     assert row is not None
@@ -248,24 +266,25 @@ def restore_book(book_id: str, *, db_path: Path | None = None) -> BookOut:
     normalized_id = book_id.strip()
     with get_connection(db_path) as conn:
         existing = conn.execute(
-            "SELECT book_id, is_deleted FROM books WHERE book_id = ?",
+            "SELECT book_id, is_deleted FROM books WHERE vn_lower(book_id) = vn_lower(?)",
             (normalized_id,),
         ).fetchone()
         if existing is None:
             raise LookupError(f"Không tìm thấy sách với mã '{normalized_id}'.")
+        canonical_id = str(existing["book_id"])
         if not bool(existing["is_deleted"]):
-            raise ValueError(f"Sách '{normalized_id}' hiện không nằm trong thùng rác.")
+            raise ValueError(f"Sách '{canonical_id}' hiện không nằm trong thùng rác.")
 
         conn.execute(
             "UPDATE books SET is_deleted = 0 WHERE book_id = ?",
-            (normalized_id,),
+            (canonical_id,),
         )
         conn.commit()
 
         row = conn.execute(
             "SELECT book_id, title, author, category, year, total, available, is_deleted "
             "FROM books WHERE book_id = ?",
-            (normalized_id,),
+            (canonical_id,),
         ).fetchone()
 
     assert row is not None

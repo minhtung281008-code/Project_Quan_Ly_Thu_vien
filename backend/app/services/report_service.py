@@ -135,6 +135,21 @@ def get_dashboard_stats(
     )
 
 
+_CSV_FORMULA_PREFIXES = ("=", "+", "-", "@")
+
+
+def _neutralize_csv_cell(value: object) -> object:
+    """Prevent Excel/Calc formula injection by prefixing risky string cells with a quote."""
+    if not isinstance(value, str):
+        return value
+    if value.startswith(("\t", "\r")):
+        return f"'{value}"
+    stripped = value.lstrip(" \t\r\n")
+    if stripped.startswith(_CSV_FORMULA_PREFIXES):
+        return f"'{value}"
+    return value
+
+
 def export_loans_csv(
     *,
     today: date | None = None,
@@ -167,17 +182,17 @@ def export_loans_csv(
     for loan in loans:
         writer.writerow(
             [
-                loan.loan_id,
-                loan.book_id,
-                loan.book_title or "",
-                loan.member_id,
-                loan.member_name or "",
-                loan.borrow_date,
-                loan.due_date,
-                loan.return_date or "",
+                _neutralize_csv_cell(loan.loan_id),
+                _neutralize_csv_cell(loan.book_id),
+                _neutralize_csv_cell(loan.book_title or ""),
+                _neutralize_csv_cell(loan.member_id),
+                _neutralize_csv_cell(loan.member_name or ""),
+                _neutralize_csv_cell(loan.borrow_date),
+                _neutralize_csv_cell(loan.due_date),
+                _neutralize_csv_cell(loan.return_date or ""),
                 loan.renew_count,
-                loan.status,
-                loan.display_status,
+                _neutralize_csv_cell(loan.status),
+                _neutralize_csv_cell(loan.display_status),
                 loan.overdue_days,
                 loan.fine,
                 loan.estimated_fine,
@@ -263,7 +278,7 @@ def write_snapshot(
             f"Đã xuất snapshot {len(book_rows)} đầu sách ra {books_path.name} "
             f"và {len(loans_records)} phiếu mượn ra {loans_path.name}."
         ),
-        books_file=str(books_path),
-        loans_file=str(loans_path),
-        files=[str(books_path), str(loans_path)],
+        books_file=books_path.name,
+        loans_file=loans_path.name,
+        files=[books_path.name, loans_path.name],
     )

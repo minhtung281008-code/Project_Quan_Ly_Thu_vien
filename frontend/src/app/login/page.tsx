@@ -31,7 +31,7 @@ type LoginMethod = "password" | "otp";
 type FlowStep = "form" | "code";
 
 const INPUT_CLASS =
-  "min-h-[44px] w-full rounded-md border border-[#DAC1BD] bg-white py-2.5 text-sm text-[#2E1417] placeholder:text-[#87726F] transition-colors focus:border-[#5C1D13] focus:outline-none";
+  "min-h-[44px] w-full rounded-md border border-[#E2D9CE] bg-white py-2.5 text-sm text-[#1E1916] placeholder:text-[#7A6F66] transition-colors focus:border-[#6E2419] focus:outline-none";
 
 const GMAIL_HINT = "ten.ban@gmail.com";
 
@@ -60,13 +60,13 @@ function Field({
 }: FieldProps) {
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-[#2E1417]">
+      <label htmlFor={id} className="block text-sm font-medium text-[#1E1916]">
         {label}
       </label>
       <div className="relative mt-1.5">
         {icon ? (
           <span
-            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#544340]"
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[#5C534C]"
             aria-hidden="true"
           >
             {icon}
@@ -139,11 +139,11 @@ function OtpStep({
 
   return (
     <form onSubmit={handleSubmit} className="mt-6 space-y-5" noValidate>
-      <div className="flex items-start gap-3 rounded-md border border-[#DAC1BD] bg-[#FFF0F0] p-4">
-        <MailCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#5C1D13]" aria-hidden="true" />
-        <div className="text-sm text-[#2E1417]">
+      <div className="flex items-start gap-3 rounded-md border border-[#E2D9CE] bg-[#F3EFE9] p-4">
+        <MailCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#6E2419]" aria-hidden="true" />
+        <div className="text-sm text-[#1E1916]">
           <p className="font-medium">Kiểm tra hộp thư của bạn</p>
-          <p className="mt-0.5 text-[#544340]">
+          <p className="mt-0.5 text-[#5C534C]">
             Mã gồm 6 chữ số đã được gửi tới <strong>{email}</strong>. Mã có hiệu lực{" "}
             {Math.round(info.expires_in / 60)} phút.
           </p>
@@ -153,7 +153,7 @@ function OtpStep({
       {info.delivery === "console" ? (
         <div
           role="note"
-          className="flex items-start gap-2.5 rounded-md border border-[#FFE6C2] bg-[#FFE6C2]/40 px-4 py-3 text-xs text-[#4D2C00]"
+          className="flex items-start gap-2.5 rounded-md border border-[#8A5A10]/25 bg-[#FBF1DE] px-4 py-3 text-xs text-[#5C3B07]"
         >
           <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
@@ -164,12 +164,12 @@ function OtpStep({
       ) : null}
 
       <div>
-        <label htmlFor="otp-code" className="block text-sm font-medium text-[#2E1417]">
+        <label htmlFor="otp-code" className="block text-sm font-medium text-[#1E1916]">
           Mã OTP
         </label>
         <div className="relative mt-1.5">
           <KeyRound
-            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#544340]"
+            className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#5C534C]"
             aria-hidden="true"
           />
           <input
@@ -197,19 +197,19 @@ function OtpStep({
         {confirmLabel}
       </Button>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#544340]">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5C534C]">
         <button
           type="button"
           onClick={onBack}
-          className="cursor-pointer font-medium text-[#37608F] hover:underline"
+          className="cursor-pointer font-medium text-[#234B6E] hover:underline"
         >
-          ← Đổi thông tin / email
+          Đổi thông tin / email
         </button>
         <button
           type="button"
           disabled={cooldown > 0 || resending}
           onClick={() => void handleResend()}
-          className="cursor-pointer font-medium text-[#5C1D13] hover:underline disabled:cursor-not-allowed disabled:text-[#87726F] disabled:no-underline"
+          className="cursor-pointer font-medium text-[#6E2419] hover:underline disabled:cursor-not-allowed disabled:text-[#7A6F66] disabled:no-underline"
         >
           {cooldown > 0 ? `Gửi lại mã sau ${cooldown}s` : "Gửi lại mã OTP"}
         </button>
@@ -367,24 +367,24 @@ export default function LoginPage() {
   const tabClass = (tab: AuthTab) =>
     `min-h-[44px] cursor-pointer rounded-md px-4 py-2 text-sm font-medium transition-colors duration-100 ${
       activeTab === tab
-        ? "bg-white text-[#5C1D13] shadow-xs"
-        : "text-[#544340] hover:text-[#2E1417]"
+        ? "bg-white text-[#6E2419] shadow-xs"
+        : "text-[#5C534C] hover:text-[#1E1916]"
     }`;
 
   const methodClass = (method: LoginMethod) =>
     `min-h-[38px] cursor-pointer rounded-md px-3 py-1.5 text-xs font-medium transition-colors duration-100 ${
       loginMethod === method
-        ? "bg-[#5C1D13] text-white"
-        : "border border-[#DAC1BD] bg-white text-[#544340] hover:bg-[#FFF0F0]"
+        ? "bg-[#6E2419] text-white"
+        : "border border-[#E2D9CE] bg-white text-[#5C534C] hover:bg-[#F3EFE9]"
     }`;
 
   return (
-    <div className="min-h-screen bg-[#FFF8F7] px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-[#FAF8F5] px-4 py-8 sm:px-6 lg:px-8">
       <div className="mx-auto max-w-5xl">
         <div className="mb-8 flex items-center justify-between">
           <Link
             href="/"
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium text-[#544340] transition-colors hover:bg-[#FFF0F0] hover:text-[#2E1417]"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium text-[#5C534C] transition-colors hover:bg-[#EAE3D9] hover:text-[#1E1916]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Quay lại kho sách
@@ -393,7 +393,7 @@ export default function LoginPage() {
 
         <div className="grid items-stretch gap-8 lg:grid-cols-12">
           {/* Left editorial panel */}
-          <section className="flex flex-col justify-between rounded-lg bg-[#5C1D13] p-8 text-white lg:col-span-5">
+          <section className="flex flex-col justify-between rounded-lg bg-[#6E2419] p-8 text-white lg:col-span-5">
             <div>
               <div className="inline-flex h-12 w-12 items-center justify-center rounded-md bg-white/15">
                 <BookOpen className="h-6 w-6 text-white" aria-hidden="true" />
@@ -401,7 +401,7 @@ export default function LoginPage() {
               <h1 className="font-display mt-6 text-3xl font-bold leading-tight">
                 Thư Viện Số — Cổng tri thức
               </h1>
-              <p className="mt-3 text-sm leading-relaxed text-[#FFDADC]">
+              <p className="mt-3 text-sm leading-relaxed text-[#F3E7E4]">
                 Đăng nhập để đặt mượn sách trực tuyến, theo dõi hạn trả và gia hạn nhanh chóng,
                 hoặc truy cập bảng điều khiển dành cho Thủ thư.
               </p>
@@ -409,19 +409,19 @@ export default function LoginPage() {
 
             <div className="mt-8 space-y-4 rounded-md bg-white/10 p-5">
               <div className="flex items-start gap-3">
-                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#FFDADC]" aria-hidden="true" />
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[#F3E7E4]" aria-hidden="true" />
                 <div>
                   <p className="text-sm font-medium text-white">Xác thực OTP qua Gmail</p>
-                  <p className="mt-0.5 text-xs text-[#FFDADC]">
+                  <p className="mt-0.5 text-xs text-[#F3E7E4]">
                     Mỗi tài khoản Bạn đọc mới phải xác nhận email bằng mã gồm 6 chữ số.
                   </p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <UserPlus className="mt-0.5 h-5 w-5 shrink-0 text-[#FFDADC]" aria-hidden="true" />
+                <UserPlus className="mt-0.5 h-5 w-5 shrink-0 text-[#F3E7E4]" aria-hidden="true" />
                 <div>
                   <p className="text-sm font-medium text-white">Đăng nhập linh hoạt</p>
-                  <p className="mt-0.5 text-xs text-[#FFDADC]">
+                  <p className="mt-0.5 text-xs text-[#F3E7E4]">
                     Dùng tên đăng nhập hoặc Gmail, kèm mật khẩu hoặc mã OTP một lần.
                   </p>
                 </div>
@@ -430,11 +430,11 @@ export default function LoginPage() {
           </section>
 
           {/* Right auth card */}
-          <section className="rounded-lg border border-[#DAC1BD] bg-white p-6 sm:p-8 lg:col-span-7">
+          <section className="rounded-lg border border-[#E2D9CE] bg-white p-6 sm:p-8 lg:col-span-7">
             <div
               role="tablist"
               aria-label="Chọn chế độ xác thực"
-              className="grid grid-cols-2 gap-1.5 rounded-md bg-[#FFF0F0] p-1.5"
+              className="grid grid-cols-2 gap-1.5 rounded-md bg-[#F3EFE9] p-1.5"
             >
               <button
                 type="button"
@@ -459,7 +459,7 @@ export default function LoginPage() {
             {errorMessage ? (
               <div
                 role="alert"
-                className="mt-5 flex items-start gap-2.5 rounded-md border border-[#FFDAD6] bg-[#FFDAD6]/50 px-4 py-3 text-sm text-[#93000A]"
+                className="mt-5 flex items-start gap-2.5 rounded-md border border-[#B42318]/25 bg-[#FDECEB] px-4 py-3 text-sm text-[#B42318]"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{errorMessage}</span>
@@ -571,12 +571,12 @@ export default function LoginPage() {
                   />
                 )}
 
-                <p className="mt-5 text-center text-xs text-[#544340]">
+                <p className="mt-5 text-center text-xs text-[#5C534C]">
                   Chưa có tài khoản Bạn đọc?{" "}
                   <button
                     type="button"
                     onClick={() => switchTab("register")}
-                    className="cursor-pointer font-medium text-[#5C1D13] hover:underline"
+                    className="cursor-pointer font-medium text-[#6E2419] hover:underline"
                   >
                     Đăng ký ngay
                   </button>

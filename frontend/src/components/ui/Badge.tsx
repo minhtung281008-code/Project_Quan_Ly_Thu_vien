@@ -9,12 +9,12 @@ export type BadgeVariant =
   | "neutral";
 
 const BADGE_CLASSES: Record<BadgeVariant, string> = {
-  default: "bg-[#A1C9FE] text-[#2A5483] border-transparent",
-  primary: "bg-[#A1C9FE] text-[#2A5483] border-transparent",
-  success: "bg-[#D3F4E2] text-[#0B3B24] border-transparent",
-  warning: "bg-[#FFE6C2] text-[#4D2C00] border-transparent",
-  danger: "bg-[#FFDAD6] text-[#93000A] border-transparent",
-  neutral: "bg-[#FFF0F0] text-[#544340] border-[#DAC1BD]",
+  default: "bg-[#E8EFF5] text-[#234B6E] border-transparent",
+  primary: "bg-[#E8EFF5] text-[#234B6E] border-transparent",
+  success: "bg-[#E6F2EE] text-[#1B5E4A] border-transparent",
+  warning: "bg-[#FBF1DE] text-[#5C3B07] border-transparent",
+  danger: "bg-[#FDECEB] text-[#B42318] border-transparent",
+  neutral: "bg-[#F3EFE9] text-[#5C534C] border-[#E2D9CE]",
 };
 
 export interface BadgeProps {

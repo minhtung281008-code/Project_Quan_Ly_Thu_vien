@@ -88,51 +88,57 @@ def request_loan(
     due_day = borrow_day + timedelta(days=LOAN_DAYS)
 
     with get_connection(db_path) as conn:
-        member_row = conn.execute(
-            "SELECT member_id, name, is_deleted FROM members WHERE member_id = ?",
-            (normalized_member_id,),
-        ).fetchone()
-        if member_row is None:
-            raise LookupError(f"Không tìm thấy bạn đọc với mã '{normalized_member_id}'.")
-        if bool(member_row["is_deleted"]):
-            raise ValueError("Tài khoản bạn đọc đã bị tạm khóa, không thể đặt mượn sách.")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            member_row = conn.execute(
+                "SELECT member_id, name, is_deleted FROM members WHERE member_id = ?",
+                (normalized_member_id,),
+            ).fetchone()
+            if member_row is None:
+                raise LookupError(f"Không tìm thấy bạn đọc với mã '{normalized_member_id}'.")
+            if bool(member_row["is_deleted"]):
+                raise ValueError("Tài khoản bạn đọc đã bị tạm khóa, không thể đặt mượn sách.")
 
-        book_row = conn.execute(
-            "SELECT book_id, title, available, is_deleted FROM books WHERE book_id = ?",
-            (normalized_book_id,),
-        ).fetchone()
-        if book_row is None:
-            raise LookupError(f"Không tìm thấy sách với mã '{normalized_book_id}'.")
-        if bool(book_row["is_deleted"]):
-            raise ValueError(f"Sách '{normalized_book_id}' hiện không khả dụng để đặt mượn.")
-        if int(book_row["available"]) <= 0:
-            raise ValueError(f"Sách '{normalized_book_id}' hiện đã hết bản khả dụng.")
+            book_row = conn.execute(
+                "SELECT book_id, title, available, is_deleted FROM books WHERE book_id = ?",
+                (normalized_book_id,),
+            ).fetchone()
+            if book_row is None:
+                raise LookupError(f"Không tìm thấy sách với mã '{normalized_book_id}'.")
+            if bool(book_row["is_deleted"]):
+                raise ValueError(f"Sách '{normalized_book_id}' hiện không khả dụng để đặt mượn.")
+            if int(book_row["available"]) <= 0:
+                raise ValueError(f"Sách '{normalized_book_id}' hiện đã hết bản khả dụng.")
 
-        quota_row = conn.execute(
-            "SELECT COUNT(*) AS cnt FROM loans "
-            "WHERE member_id = ? AND status IN ('active', 'pending')",
-            (normalized_member_id,),
-        ).fetchone()
-        current_count = int(quota_row["cnt"]) if quota_row is not None else 0
-        if current_count >= MAX_ACTIVE_LOANS:
-            raise ValueError(
-                f"Bạn đã đạt giới hạn tối đa {MAX_ACTIVE_LOANS} phiếu mượn hoặc đang chờ duyệt."
+            quota_row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM loans "
+                "WHERE member_id = ? AND status IN ('active', 'pending')",
+                (normalized_member_id,),
+            ).fetchone()
+            current_count = int(quota_row["cnt"]) if quota_row is not None else 0
+            if current_count >= MAX_ACTIVE_LOANS:
+                raise ValueError(
+                    f"Bạn đã đạt giới hạn tối đa {MAX_ACTIVE_LOANS} phiếu mượn hoặc đang chờ duyệt."
+                )
+
+            loan_id = _generate_next_loan_id(conn)
+            conn.execute(
+                "INSERT INTO loans "
+                "(loan_id, book_id, member_id, borrow_date, due_date, return_date, renew_count, fine, status) "
+                "VALUES (?, ?, ?, ?, ?, NULL, 0, 0, 'pending')",
+                (
+                    loan_id,
+                    normalized_book_id,
+                    normalized_member_id,
+                    borrow_day.isoformat(),
+                    due_day.isoformat(),
+                ),
             )
-
-        loan_id = _generate_next_loan_id(conn)
-        conn.execute(
-            "INSERT INTO loans "
-            "(loan_id, book_id, member_id, borrow_date, due_date, return_date, renew_count, fine, status) "
-            "VALUES (?, ?, ?, ?, ?, NULL, 0, 0, 'pending')",
-            (
-                loan_id,
-                normalized_book_id,
-                normalized_member_id,
-                borrow_day.isoformat(),
-                due_day.isoformat(),
-            ),
-        )
-        conn.commit()
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
 
         row = conn.execute(
             "SELECT l.loan_id, l.book_id, l.member_id, l.borrow_date, l.due_date, "

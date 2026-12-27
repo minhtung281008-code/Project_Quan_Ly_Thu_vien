@@ -147,7 +147,7 @@ class TestAuthMembersAndReaderLoans(unittest.IsolatedAsyncioTestCase):
             self.assertEqual((await anon_client.get("/api/members")).status_code, 401)
             self.assertEqual((await anon_client.get("/api/loans/my")).status_code, 401)
             self.assertEqual(
-                (await anon_client.post("/api/loans/request", json={"book_id": "B001"})).status_code,
+                (await anon_client.post("/api/loans/request", json={"book_id": "PFP191"})).status_code,
                 401,
             )
 
@@ -176,7 +176,7 @@ class TestAuthMembersAndReaderLoans(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(res_login.status_code, 200)
             self.assertEqual((await lib_client.get("/api/loans/my")).status_code, 403)
             self.assertEqual(
-                (await lib_client.post("/api/loans/request", json={"book_id": "B001"})).status_code,
+                (await lib_client.post("/api/loans/request", json={"book_id": "PFP191"})).status_code,
                 403,
             )
 
@@ -191,7 +191,7 @@ class TestAuthMembersAndReaderLoans(unittest.IsolatedAsyncioTestCase):
             conn.execute(
                 "INSERT INTO loans (loan_id, book_id, member_id, borrow_date, due_date, return_date, renew_count, fine, status) "
                 "VALUES (?, ?, ?, ?, ?, NULL, 0, 0, 'active')",
-                ("L001", "B001", "DG001", overdue_borrow, overdue_due),
+                ("L001", "PFP191", "DG001", overdue_borrow, overdue_due),
             )
             conn.commit()
         finally:
@@ -281,7 +281,10 @@ class TestAuthMembersAndReaderLoans(unittest.IsolatedAsyncioTestCase):
             hist = res_hist.json()
             self.assertEqual(len(hist), 1)
             self.assertEqual(hist[0]["loan_id"], "L001")
-            self.assertEqual(hist[0]["book_title"], "Lập trình Python căn bản")
+            self.assertEqual(
+                hist[0]["book_title"],
+                "Cơ sở lập trình với Python (Programming Fundamentals with Python)",
+            )
             self.assertTrue(hist[0]["is_overdue"])
             self.assertEqual(hist[0]["overdue_days"], 4)
             self.assertEqual(hist[0]["estimated_fine"], 4 * FINE_PER_DAY)
@@ -324,7 +327,7 @@ class TestAuthMembersAndReaderLoans(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(res_deleted.status_code, 400)
 
             # Request up to MAX_ACTIVE_LOANS (3) pending loans
-            book_ids = ["B001", "B002", "B003"]
+            book_ids = ["PFP191", "CSD203", "DBI202"]
             for idx in range(MAX_ACTIVE_LOANS):
                 res_req = await client.post(
                     "/api/loans/request",
@@ -339,7 +342,7 @@ class TestAuthMembersAndReaderLoans(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(loan["book_title"])
 
             # Exceeding MAX_ACTIVE_LOANS rejected with 400
-            res_limit = await client.post("/api/loans/request", json={"book_id": "B004"})
+            res_limit = await client.post("/api/loans/request", json={"book_id": "HCM202"})
             self.assertEqual(res_limit.status_code, 400)
             self.assertIn("giới hạn", res_limit.json()["detail"].lower())
 

@@ -41,27 +41,27 @@ export function Modal({
       aria-labelledby="modal-title"
     >
       <div
-        className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-[#1E1916]/45 backdrop-blur-xs transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
       <div
-        className={`relative z-10 w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto rounded-2xl border border-[#DAC1BD] bg-white p-6 shadow-2xl shadow-slate-900/15`}
+        className={`relative z-10 w-full ${maxWidthClass} max-h-[90vh] overflow-y-auto rounded-lg border border-[#E2D9CE] bg-white p-6 shadow-2xl shadow-[#1E1916]/15`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#DAC1BD] pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E2D9CE] pb-4">
           <div>
-            <h2 id="modal-title" className="text-lg font-bold text-[#2E1417]">
+            <h2 id="modal-title" className="font-headline text-xl font-bold text-[#1E1916]">
               {title}
             </h2>
             {description ? (
-              <p className="mt-1 text-sm text-[#544340]">{description}</p>
+              <p className="mt-1 text-sm text-[#5C534C]">{description}</p>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#544340] transition-colors hover:bg-[#FFE9E9] hover:text-[#2E1417]"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#5C534C] transition-colors hover:bg-[#EAE3D9] hover:text-[#1E1916]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

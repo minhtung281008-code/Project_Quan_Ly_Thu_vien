@@ -15,18 +15,30 @@ services:
       CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
     volumes:
       - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
     restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:8000
+        NEXT_PUBLIC_APP_NAME: LibraFlow
+        BACKEND_INTERNAL_URL: http://backend:8000
     container_name: libraflow-frontend
     ports:
       - "3000:3000"
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:8000
+      BACKEND_INTERNAL_URL: http://backend:8000
       NEXT_PUBLIC_APP_NAME: LibraFlow
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     restart: unless-stopped

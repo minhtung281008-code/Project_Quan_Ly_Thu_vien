@@ -278,10 +278,10 @@ export default function AdminLoansPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-[#2E1417] sm:text-3xl">
+          <h1 className="font-headline text-3xl font-bold tracking-tight text-[#1E1916]">
             Quản lý Mượn / Trả sách
           </h1>
-          <p className="mt-1 text-sm text-[#544340]">
+          <p className="mt-1 text-sm text-[#5C534C]">
             Duyệt yêu cầu đặt mượn, tạo phiếu trực tiếp, gia hạn (+7 ngày) hoặc chấm dứt
             hạn mượn sớm / trả sách tính phạt tự động.
           </p>
@@ -318,16 +318,16 @@ export default function AdminLoansPage() {
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex flex-wrap gap-1.5 rounded-2xl bg-[#FFF0F0] p-1.5 w-fit">
+      <div className="flex w-fit flex-wrap gap-1.5 rounded-md bg-[#F3EFE9] p-1">
         {LOAN_TABS.map((tab) => (
           <button
             key={tab.key}
             type="button"
             onClick={() => setStatusFilter(tab.key)}
-            className={`min-h-[40px] cursor-pointer rounded-xl px-4 py-1.5 text-sm font-bold transition-all ${
+            className={`min-h-[40px] cursor-pointer rounded-md px-4 py-1.5 text-sm font-semibold transition-colors ${
               statusFilter === tab.key
-                ? "bg-white text-[#5C1D13] shadow-2xs"
-                : "text-[#544340] hover:text-[#2E1417]"
+                ? "bg-white text-[#6E2419] shadow-xs"
+                : "text-[#5C534C] hover:text-[#1E1916]"
             }`}
           >
             {tab.label}
@@ -337,7 +337,7 @@ export default function AdminLoansPage() {
 
       {/* Loans Table */}
       {loading ? (
-        <div className="h-64 animate-pulse rounded-2xl border border-[#DAC1BD] bg-white" />
+        <div className="h-64 animate-pulse rounded-lg border border-[#E2D9CE] bg-white" />
       ) : loans.length === 0 ? (
         <EmptyState
           icon={<ArrowLeftRight className="h-6 w-6" />}
@@ -345,10 +345,10 @@ export default function AdminLoansPage() {
           description="Thử chuyển sang bộ lọc khác hoặc tạo phiếu mượn mới cho bạn đọc."
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#DAC1BD] bg-white shadow-2xs">
+        <div className="overflow-hidden rounded-lg border border-[#E2D9CE] bg-white">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-[#DAC1BD] text-left text-sm">
-              <thead className="bg-[#FFF8F7] text-xs font-bold uppercase tracking-wider text-[#544340]">
+            <table className="min-w-full divide-y divide-[#E2D9CE] text-left text-sm">
+              <thead className="bg-[#F3EFE9] text-xs font-semibold text-[#5C534C]">
                 <tr>
                   <th className="px-4 py-3.5">Mã phiếu</th>
                   <th className="px-4 py-3.5">Sách</th>
@@ -358,7 +358,7 @@ export default function AdminLoansPage() {
                   <th className="px-4 py-3.5 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DAC1BD] bg-white">
+              <tbody className="divide-y divide-[#E2D9CE] bg-white">
                 {loans.map((loan) => {
                   const overdue = isLoanOverdue(loan);
                   const overdueDays = computeOverdueDays(loan);
@@ -370,33 +370,33 @@ export default function AdminLoansPage() {
                   return (
                     <tr
                       key={loan.loan_id}
-                      className="transition-colors hover:bg-[#FFF0F0]/80"
+                      className="transition-colors hover:bg-[#FAF8F5]"
                     >
-                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-bold text-[#5C1D13]">
+                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-medium text-[#6E2419]">
                         {loan.loan_id}
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="font-bold text-[#2E1417]">
+                        <p className="font-bold text-[#1E1916]">
                           {loan.book_title ?? loan.book_id}
                         </p>
-                        <p className="text-xs text-[#544340]">{loan.book_id}</p>
+                        <p className="text-xs text-[#5C534C]">{loan.book_id}</p>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="font-semibold text-[#2E1417]">
+                        <p className="font-semibold text-[#1E1916]">
                           {loan.member_name ?? loan.member_id}
                         </p>
-                        <p className="text-xs text-[#544340]">
+                        <p className="text-xs text-[#5C534C]">
                           {loan.member_id}
                           {loan.member_email ? ` · ${loan.member_email}` : ""}
                         </p>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-[#544340]">
+                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-[#5C534C]">
                         <p>Mượn: {formatDateVn(loan.borrow_date)}</p>
-                        <p className="mt-0.5 font-semibold text-[#2E1417]">
+                        <p className="mt-0.5 font-semibold text-[#1E1916]">
                           Hạn: {formatDateVn(loan.due_date)}
                         </p>
                         {loan.return_date ? (
-                          <p className="mt-0.5 text-emerald-700">
+                          <p className="mt-0.5 text-[#1B5E4A]">
                             Trả: {formatDateVn(loan.return_date)}
                           </p>
                         ) : null}
@@ -423,13 +423,13 @@ export default function AdminLoansPage() {
                           )}
 
                           {fine > 0 ? (
-                            <span className="text-xs font-bold text-[#BA1A1A]">
+                            <span className="text-xs font-bold text-[#B42318]">
                               Phạt: {formatVnd(fine)}
                             </span>
                           ) : null}
 
                           {loan.last_reminded_at ? (
-                            <span className="text-[11px] font-medium text-[#1F6E4A]">
+                            <span className="text-[11px] font-medium text-[#1B5E4A]">
                               Đã nhắc: {formatDateVn(loan.last_reminded_at.slice(0, 10))}
                             </span>
                           ) : null}
@@ -458,7 +458,7 @@ export default function AdminLoansPage() {
                                 variant="ghost"
                                 size="sm"
                                 loading={isBusy}
-                                className="text-[#BA1A1A] hover:bg-red-50"
+                                className="text-[#B42318] hover:bg-[#FDECEB]"
                                 onClick={() =>
                                   void runLoanAction(
                                     loan.loan_id,
@@ -514,7 +514,7 @@ export default function AdminLoansPage() {
                               </Button>
                             </>
                           ) : (
-                            <span className="text-xs text-slate-400">Hoàn tất</span>
+                            <span className="text-xs text-[#7A6F66]">Hoàn tất</span>
                           )}
                         </div>
                       </td>
@@ -538,14 +538,14 @@ export default function AdminLoansPage() {
           {createError ? (
             <div
               role="alert"
-              className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+              className="rounded-md border border-[#B42318]/25 bg-[#FDECEB] px-3.5 py-2.5 text-xs font-medium text-[#B42318]"
             >
               {createError}
             </div>
           ) : null}
 
           <div>
-            <label htmlFor="loan-member-select" className="block text-sm font-semibold text-[#2E1417]">
+            <label htmlFor="loan-member-select" className="block text-sm font-semibold text-[#1E1916]">
               Chọn Bạn đọc
             </label>
             <select
@@ -553,7 +553,7 @@ export default function AdminLoansPage() {
               required
               value={selectedMemberId}
               onChange={(e) => setSelectedMemberId(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full cursor-pointer rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+              className="mt-1.5 min-h-[44px] w-full cursor-pointer rounded-md border border-[#E2D9CE] bg-white px-3.5 text-sm text-[#1E1916] focus:border-[#6E2419] focus:outline-none"
             >
               {activeMembers.length === 0 ? (
                 <option value="">Không có bạn đọc hoạt động</option>
@@ -568,7 +568,7 @@ export default function AdminLoansPage() {
           </div>
 
           <div>
-            <label htmlFor="loan-book-select" className="block text-sm font-semibold text-[#2E1417]">
+            <label htmlFor="loan-book-select" className="block text-sm font-semibold text-[#1E1916]">
               Chọn Sách còn bản khả dụng
             </label>
             <select
@@ -576,7 +576,7 @@ export default function AdminLoansPage() {
               required
               value={selectedBookId}
               onChange={(e) => setSelectedBookId(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full cursor-pointer rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+              className="mt-1.5 min-h-[44px] w-full cursor-pointer rounded-md border border-[#E2D9CE] bg-white px-3.5 text-sm text-[#1E1916] focus:border-[#6E2419] focus:outline-none"
             >
               {availableBooks.length === 0 ? (
                 <option value="">Hiện không có sách khả dụng</option>
@@ -591,7 +591,7 @@ export default function AdminLoansPage() {
           </div>
 
           <div>
-            <label htmlFor="loan-borrow-date" className="block text-sm font-semibold text-[#2E1417]">
+            <label htmlFor="loan-borrow-date" className="block text-sm font-semibold text-[#1E1916]">
               Ngày mượn (mặc định hôm nay)
             </label>
             <input
@@ -599,7 +599,7 @@ export default function AdminLoansPage() {
               type="date"
               value={borrowDate}
               onChange={(e) => setBorrowDate(e.target.value)}
-              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#CBD5E1] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+              className="mt-1.5 min-h-[44px] w-full rounded-md border border-[#E2D9CE] bg-white px-3.5 text-sm text-[#1E1916] focus:border-[#6E2419] focus:outline-none"
             />
           </div>
 
@@ -631,30 +631,30 @@ export default function AdminLoansPage() {
             {returnError ? (
               <div
                 role="alert"
-                className="rounded-md border border-[#FFDAD6] bg-[#FFDAD6]/60 px-3.5 py-2.5 text-xs font-medium text-[#93000A]"
+                className="rounded-md border border-[#B42318]/25 bg-[#FDECEB] px-3.5 py-2.5 text-xs font-medium text-[#B42318]"
               >
                 {returnError}
               </div>
             ) : null}
 
-            <div className="rounded-md border border-[#DAC1BD] bg-[#FFF8F7] p-3.5 text-xs space-y-1.5">
-              <p className="text-sm font-bold text-[#2E1417]">
+            <div className="space-y-1.5 rounded-lg border border-[#E2D9CE] bg-[#FAF8F5] p-3.5 text-xs">
+              <p className="text-sm font-bold text-[#1E1916]">
                 {returnTarget.book_title ?? returnTarget.book_id}{" "}
-                <span className="font-mono text-xs font-normal text-[#544340]">
+                <span className="font-mono text-xs font-normal text-[#5C534C]">
                   ({returnTarget.loan_id})
                 </span>
               </p>
-              <p className="text-[#544340]">
-                Độc giả: <strong className="text-[#2E1417]">{returnTarget.member_name ?? returnTarget.member_id}</strong>
+              <p className="text-[#5C534C]">
+                Độc giả: <strong className="text-[#1E1916]">{returnTarget.member_name ?? returnTarget.member_id}</strong>
               </p>
-              <p className="font-mono text-[#544340]">
+              <p className="font-mono text-[#5C534C]">
                 Ngày mượn: {formatDateVn(returnTarget.borrow_date)} · Hạn trả gốc:{" "}
-                <strong className="text-[#2E1417]">{formatDateVn(returnTarget.due_date)}</strong>
+                <strong className="text-[#1E1916]">{formatDateVn(returnTarget.due_date)}</strong>
               </p>
             </div>
 
             <div>
-              <label htmlFor="return-date-input" className="block text-sm font-semibold text-[#2E1417]">
+              <label htmlFor="return-date-input" className="block text-sm font-semibold text-[#1E1916]">
                 Ngày chấm dứt / trả thực tế
               </label>
               <input
@@ -664,7 +664,7 @@ export default function AdminLoansPage() {
                 required
                 value={returnDate}
                 onChange={(e) => setReturnDate(e.target.value)}
-                className="mt-1.5 min-h-[44px] w-full rounded-md border border-[#DAC1BD] bg-white px-3.5 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+                className="mt-1.5 min-h-[44px] w-full rounded-md border border-[#E2D9CE] bg-white px-3.5 text-sm text-[#1E1916] focus:border-[#6E2419] focus:outline-none"
               />
             </div>
 
@@ -672,7 +672,7 @@ export default function AdminLoansPage() {
               const preview = computeReturnPreview(returnTarget, returnDate);
               if (preview.kind === "early") {
                 return (
-                  <div className="rounded-md bg-[#D3F4E2] px-3.5 py-2.5 text-xs font-medium text-[#0B3B24]">
+                  <div className="rounded-md bg-[#E6F2EE] px-3.5 py-2.5 text-xs font-medium text-[#1B5E4A]">
                     Trả sớm trước hạn <strong>{preview.days} ngày</strong> · Phí phạt:{" "}
                     <strong>0 đ</strong> · Cộng lại +1 bản khả dụng vào kho.
                   </div>
@@ -680,13 +680,13 @@ export default function AdminLoansPage() {
               }
               if (preview.kind === "ontime") {
                 return (
-                  <div className="rounded-md bg-[#D3F4E2] px-3.5 py-2.5 text-xs font-medium text-[#0B3B24]">
+                  <div className="rounded-md bg-[#E6F2EE] px-3.5 py-2.5 text-xs font-medium text-[#1B5E4A]">
                     Trả đúng hạn · Phí phạt: <strong>0 đ</strong> · Cộng lại +1 bản khả dụng vào kho.
                   </div>
                 );
               }
               return (
-                <div className="rounded-md bg-[#FFDAD6] px-3.5 py-2.5 text-xs font-medium text-[#93000A]">
+                <div className="rounded-md bg-[#FDECEB] px-3.5 py-2.5 text-xs font-medium text-[#B42318]">
                   Quá hạn <strong>{preview.days} ngày</strong> · Phí phạt tự động:{" "}
                   <strong>{formatVnd(preview.fine)}</strong> (5.000 đ / ngày).
                 </div>
@@ -721,39 +721,39 @@ export default function AdminLoansPage() {
             {remindError ? (
               <div
                 role="alert"
-                className="rounded-md border border-[#FFDAD6] bg-[#FFDAD6]/60 px-3.5 py-2.5 text-xs font-medium text-[#93000A]"
+                className="rounded-md border border-[#B42318]/25 bg-[#FDECEB] px-3.5 py-2.5 text-xs font-medium text-[#B42318]"
               >
                 {remindError}
               </div>
             ) : null}
 
             {remindTarget === "ALL" ? (
-              <div className="rounded-md border border-[#DAC1BD] bg-[#FFF8F7] p-3.5 text-xs text-[#544340]">
+              <div className="rounded-lg border border-[#E2D9CE] bg-[#FAF8F5] p-3.5 text-xs text-[#5C534C]">
                 Sẽ gửi email nhắc hạn tới toàn bộ{" "}
-                <strong className="text-[#2E1417]">{overdueCount} phiếu đang quá hạn</strong>{" "}
+                <strong className="text-[#1E1916]">{overdueCount} phiếu đang quá hạn</strong>{" "}
                 có địa chỉ email hợp lệ. Các độc giả chỉ có số điện thoại sẽ được tự động bỏ qua và báo cáo lại.
               </div>
             ) : (
-              <div className="space-y-1.5 rounded-md border border-[#DAC1BD] bg-[#FFF8F7] p-3.5 text-xs">
-                <p className="text-sm font-bold text-[#2E1417]">
+              <div className="space-y-1.5 rounded-lg border border-[#E2D9CE] bg-[#FAF8F5] p-3.5 text-xs">
+                <p className="text-sm font-bold text-[#1E1916]">
                   {remindTarget.book_title ?? remindTarget.book_id}{" "}
-                  <span className="font-mono text-xs font-normal text-[#544340]">
+                  <span className="font-mono text-xs font-normal text-[#5C534C]">
                     ({remindTarget.loan_id})
                   </span>
                 </p>
-                <p className="text-[#544340]">
+                <p className="text-[#5C534C]">
                   Độc giả:{" "}
-                  <strong className="text-[#2E1417]">
+                  <strong className="text-[#1E1916]">
                     {remindTarget.member_name ?? remindTarget.member_id}
                   </strong>
                 </p>
-                <p className="font-mono text-[#544340]">
+                <p className="font-mono text-[#5C534C]">
                   Email nhận:{" "}
-                  <strong className="text-[#2E1417]">
+                  <strong className="text-[#1E1916]">
                     {remindTarget.member_email ?? "Chưa có địa chỉ email"}
                   </strong>
                 </p>
-                <p className="text-[#BA1A1A] font-semibold">
+                <p className="font-semibold text-[#B42318]">
                   Quá hạn {computeOverdueDays(remindTarget)} ngày · Phạt tạm tính:{" "}
                   {formatVnd(computeEstimatedFine(remindTarget))}
                 </p>
@@ -761,7 +761,7 @@ export default function AdminLoansPage() {
             )}
 
             <div>
-              <label htmlFor="remind-note-input" className="block text-sm font-semibold text-[#2E1417]">
+              <label htmlFor="remind-note-input" className="block text-sm font-semibold text-[#1E1916]">
                 Lời nhắn bổ sung từ thủ thư (tùy chọn)
               </label>
               <textarea
@@ -771,7 +771,7 @@ export default function AdminLoansPage() {
                 value={remindNote}
                 onChange={(e) => setRemindNote(e.target.value)}
                 placeholder="Ví dụ: Vui lòng mang sách đến Quầy Tầng 1 trước 17:00 thứ Sáu để hoàn tất trả sách..."
-                className="mt-1.5 w-full rounded-md border border-[#DAC1BD] bg-white p-3 text-sm text-[#2E1417] focus:border-[#5C1D13] focus:outline-none"
+                className="mt-1.5 w-full rounded-md border border-[#E2D9CE] bg-white p-3 text-sm text-[#1E1916] placeholder:text-[#7A6F66] focus:border-[#6E2419] focus:outline-none"
               />
             </div>
 

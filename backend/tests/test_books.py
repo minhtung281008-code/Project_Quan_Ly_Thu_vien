@@ -16,9 +16,10 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.config import SESSION_COOKIE_NAME  # noqa: E402
+from app.db import get_connection  # noqa: E402
 from app.deps import create_session_token  # noqa: E402
 from app.main import app  # noqa: E402
-from init_db import init_database  # noqa: E402
+from init_db import SEED_BOOKS, init_database  # noqa: E402
 
 
 class TestBooksAPI(unittest.IsolatedAsyncioTestCase):
@@ -78,23 +79,25 @@ class TestBooksAPI(unittest.IsolatedAsyncioTestCase):
             base_url="http://testserver",
             cookies=self.librarian_cookie,
         ) as client:
-            # Default list returns 4 seeded books
+            # Default list returns all 43 seeded FPT Applied Data Science subjects
             res_all = await client.get("/api/books")
             self.assertEqual(res_all.status_code, 200)
             books = res_all.json()
-            self.assertEqual(len(books), 4)
+            self.assertEqual(len(books), 43)
+            self.assertEqual(len(books), len(SEED_BOOKS))
 
             # Search by keyword
-            res_q = await client.get("/api/books", params={"q": "Clean Code"})
+            res_q = await client.get("/api/books", params={"q": "DBI202"})
             self.assertEqual(res_q.status_code, 200)
-            self.assertEqual([b["book_id"] for b in res_q.json()], ["B003"])
+            self.assertEqual([b["book_id"] for b in res_q.json()], ["DBI202"])
 
             # Filter by category
             res_cat = await client.get(
-                "/api/books", params={"category": "Công nghệ thông tin"}
+                "/api/books", params={"category": "Toán học & Thống kê Dữ liệu"}
             )
             self.assertEqual(res_cat.status_code, 200)
-            self.assertEqual([b["book_id"] for b in res_cat.json()], ["B001", "B002"])
+            self.assertEqual(len(res_cat.json()), 6)
+            self.assertIn("MAS291", [b["book_id"] for b in res_cat.json()])
 
             # Sort by year descending
             res_sort = await client.get(
@@ -189,14 +192,14 @@ class TestBooksAPI(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(res_404.status_code, 404)
 
     async def test_soft_delete_active_loan_block_and_restore(self) -> None:
-        # Insert an active loan for B001 directly in isolated test DB
+        # Insert an active loan for PFP191 directly in isolated test DB
         conn = sqlite3.connect(self.db_path)
         try:
             conn.execute("PRAGMA foreign_keys = ON;")
             conn.execute(
                 "INSERT INTO loans (loan_id, book_id, member_id, borrow_date, due_date, return_date, renew_count, fine, status) "
                 "VALUES (?, ?, ?, ?, ?, NULL, 0, 0, 'active')",
-                ("L001", "B001", "DG001", "2026-12-01", "2026-12-15"),
+                ("L001", "PFP191", "DG001", "2026-12-01", "2026-12-15"),
             )
             conn.commit()
         finally:
@@ -207,17 +210,17 @@ class TestBooksAPI(unittest.IsolatedAsyncioTestCase):
             base_url="http://testserver",
             cookies=self.librarian_cookie,
         ) as client:
-            # Soft-delete blocked because B001 has an active loan
-            res_blocked = await client.delete("/api/books/B001")
+            # Soft-delete blocked because PFP191 has an active loan
+            res_blocked = await client.delete("/api/books/PFP191")
             self.assertEqual(res_blocked.status_code, 400)
             self.assertIn("phiếu mượn", res_blocked.json()["detail"].lower())
 
-            # Soft-delete succeeds for B004 (no active loans)
-            res_del = await client.delete("/api/books/B004")
+            # Soft-delete succeeds for HCM202 (no active loans)
+            res_del = await client.delete("/api/books/HCM202")
             self.assertEqual(res_del.status_code, 200)
             self.assertTrue(res_del.json()["book"]["is_deleted"])
 
-            # B004 hidden from active list, visible in deleted=true list
+            # HCM202 hidden from active list, visible in deleted=true list
             active_ids = [
                 b["book_id"] for b in (await client.get("/api/books")).json()
             ]
@@ -227,23 +230,202 @@ class TestBooksAPI(unittest.IsolatedAsyncioTestCase):
                     await client.get("/api/books", params={"deleted": "true"})
                 ).json()
             ]
-            self.assertNotIn("B004", active_ids)
-            self.assertIn("B004", trash_ids)
+            self.assertNotIn("HCM202", active_ids)
+            self.assertIn("HCM202", trash_ids)
 
-            # Restore B004
-            res_restore = await client.post("/api/books/B004/restore")
+            # Restore HCM202
+            res_restore = await client.post("/api/books/HCM202/restore")
             self.assertEqual(res_restore.status_code, 200)
             self.assertFalse(res_restore.json()["book"]["is_deleted"])
 
             # Restoring already-active book returns 400
-            res_restore_again = await client.post("/api/books/B004/restore")
+            res_restore_again = await client.post("/api/books/HCM202/restore")
             self.assertEqual(res_restore_again.status_code, 400)
 
-            # B004 back in active list
+            # HCM202 back in active list
             active_ids_after = [
                 b["book_id"] for b in (await client.get("/api/books")).json()
             ]
-            self.assertIn("B004", active_ids_after)
+            self.assertIn("HCM202", active_ids_after)
+
+    async def test_vietnamese_unicode_case_insensitive_search(self) -> None:
+        async with httpx.AsyncClient(
+            transport=self.transport,
+            base_url="http://testserver",
+            cookies=self.librarian_cookie,
+        ) as client:
+            # Lowercase query matches capitalized Vietnamese title in DBI202
+            res_cat_q = await client.get("/api/books", params={"q": "cơ sở dữ liệu"})
+            self.assertEqual(res_cat_q.status_code, 200)
+            self.assertIn("DBI202", [b["book_id"] for b in res_cat_q.json()])
+
+            # Lowercase query matches capitalized Vietnamese title in PFP191
+            res_title_q = await client.get("/api/books", params={"q": "lập trình với python"})
+            self.assertEqual(res_title_q.status_code, 200)
+            self.assertEqual(
+                [b["book_id"] for b in res_title_q.json()],
+                ["PFP191"],
+            )
+
+            # Lowercase category filter matches capitalized Vietnamese category
+            res_cat_filter = await client.get(
+                "/api/books", params={"category": "toán học & thống kê dữ liệu"}
+            )
+            self.assertEqual(res_cat_filter.status_code, 200)
+            self.assertEqual(len(res_cat_filter.json()), 6)
+            self.assertIn("MAI391", [b["book_id"] for b in res_cat_filter.json()])
+
+            # Create book with Vietnamese Đ/đ character and search lowercase
+            res_create = await client.post(
+                "/api/books",
+                json={
+                    "book_id": "B010",
+                    "title": "Đắc Nhân Tâm",
+                    "author": "Dale Carnegie",
+                    "category": "Kỹ năng sống",
+                    "year": 2020,
+                    "total": 4,
+                },
+            )
+            self.assertEqual(res_create.status_code, 201)
+
+            res_d = await client.get("/api/books", params={"q": "đắc nhân"})
+            self.assertEqual(res_d.status_code, 200)
+            self.assertEqual([b["book_id"] for b in res_d.json()], ["B010"])
+
+    async def test_case_insensitive_duplicate_book_id_rejection(self) -> None:
+        async with httpx.AsyncClient(
+            transport=self.transport,
+            base_url="http://testserver",
+            cookies=self.librarian_cookie,
+        ) as client:
+            # Lowercase duplicate of existing active PFP191 rejected with 400
+            res_dup_active = await client.post(
+                "/api/books",
+                json={
+                    "book_id": "pfp191",
+                    "title": "Trùng Mã",
+                    "author": "Tác giả",
+                    "category": "Khác",
+                    "year": 2024,
+                    "total": 1,
+                },
+            )
+            self.assertEqual(res_dup_active.status_code, 400)
+
+            # Soft-delete HCM202, then both exact-case and lowercase duplicates return 400
+            res_del = await client.delete("/api/books/HCM202")
+            self.assertEqual(res_del.status_code, 200)
+
+            for dup_id in ("HCM202", "hcm202"):
+                res_dup_deleted = await client.post(
+                    "/api/books",
+                    json={
+                        "book_id": dup_id,
+                        "title": "Trùng Sách Đã Xóa",
+                        "author": "Tác giả",
+                        "category": "Khác",
+                        "year": 2024,
+                        "total": 2,
+                    },
+                )
+                self.assertEqual(res_dup_deleted.status_code, 400)
+
+    async def test_get_single_book_lookup(self) -> None:
+        async with httpx.AsyncClient(
+            transport=self.transport,
+            base_url="http://testserver",
+            cookies=self.librarian_cookie,
+        ) as client:
+            res_ok = await client.get("/api/books/PFP191")
+            self.assertEqual(res_ok.status_code, 200)
+            body = res_ok.json()
+            self.assertEqual(body["book_id"], "PFP191")
+            self.assertEqual(
+                body["title"],
+                "Cơ sở lập trình với Python (Programming Fundamentals with Python)",
+            )
+            self.assertIn("total", body)
+            self.assertIn("available", body)
+            self.assertFalse(body["is_deleted"])
+
+            # Case-insensitive single-book lookup matches canonical PFP191
+            res_ci = await client.get("/api/books/pfp191")
+            self.assertEqual(res_ci.status_code, 200)
+            self.assertEqual(res_ci.json()["book_id"], "PFP191")
+
+            res_404 = await client.get("/api/books/NO_SUCH_BOOK")
+            self.assertEqual(res_404.status_code, 404)
+
+    async def test_update_invariants_soft_deleted_and_borrowed_count(self) -> None:
+        async with httpx.AsyncClient(
+            transport=self.transport,
+            base_url="http://testserver",
+            cookies=self.librarian_cookie,
+        ) as client:
+            # Soft-delete HCM202, then updating it must return 400
+            res_del = await client.delete("/api/books/HCM202")
+            self.assertEqual(res_del.status_code, 200)
+            res_upd_deleted = await client.put(
+                "/api/books/HCM202",
+                json={"title": "Không Được Sửa"},
+            )
+            self.assertEqual(res_upd_deleted.status_code, 400)
+
+            # Create book with total=3, available=1 (borrowed=2); updating total=1 returns 400
+            res_create = await client.post(
+                "/api/books",
+                json={
+                    "book_id": "B020",
+                    "title": "Sách Đang Mượn",
+                    "author": "Tác giả Y",
+                    "category": "Khoa học",
+                    "year": 2023,
+                    "total": 3,
+                    "available": 1,
+                },
+            )
+            self.assertEqual(res_create.status_code, 201)
+
+            res_upd_total = await client.put(
+                "/api/books/B020",
+                json={"total": 1},
+            )
+            self.assertEqual(res_upd_total.status_code, 400)
+
+            # Explicit available cannot exceed total - active_loans
+            conn = sqlite3.connect(self.db_path)
+            try:
+                conn.execute("PRAGMA foreign_keys = ON;")
+                conn.execute(
+                    "INSERT INTO loans (loan_id, book_id, member_id, borrow_date, due_date, return_date, renew_count, fine, status) "
+                    "VALUES (?, ?, ?, ?, ?, NULL, 0, 0, 'active')",
+                    ("L020", "B020", "DG001", "2026-12-01", "2026-12-15"),
+                )
+                conn.execute(
+                    "INSERT INTO loans (loan_id, book_id, member_id, borrow_date, due_date, return_date, renew_count, fine, status) "
+                    "VALUES (?, ?, ?, ?, ?, NULL, 0, 0, 'active')",
+                    ("L021", "B020", "DG002", "2026-12-02", "2026-12-16"),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+            res_upd_avail = await client.put(
+                "/api/books/B020",
+                json={"total": 3, "available": 3},
+            )
+            self.assertEqual(res_upd_avail.status_code, 400)
+
+    def test_db_connection_pragmas_and_vn_lower(self) -> None:
+        with get_connection(self.db_path) as conn:
+            fk = conn.execute("PRAGMA foreign_keys;").fetchone()
+            self.assertIsNotNone(fk)
+            self.assertEqual(fk[0], 1)
+
+            row = conn.execute("SELECT vn_lower(?)", ("Đắc Nhân Tâm",)).fetchone()
+            self.assertIsNotNone(row)
+            self.assertEqual(row[0], "đắc nhân tâm")
 
 
 if __name__ == "__main__":

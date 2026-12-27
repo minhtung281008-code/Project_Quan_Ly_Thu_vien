@@ -39,25 +39,25 @@ export function Drawer({
       aria-labelledby="drawer-title"
     >
       <div
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-[#1E1916]/40 backdrop-blur-xs transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
-      <aside className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-[#DAC1BD] bg-white shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-[#DAC1BD] px-6 py-5">
+      <aside className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-[#E2D9CE] bg-white shadow-2xl">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E2D9CE] px-6 py-5">
           <div className="min-w-0">
-            <h2 id="drawer-title" className="truncate text-lg font-bold text-[#2E1417]">
+            <h2 id="drawer-title" className="truncate font-headline text-xl font-bold text-[#1E1916]">
               {title}
             </h2>
             {subtitle ? (
-              <p className="mt-0.5 text-sm text-[#544340]">{subtitle}</p>
+              <p className="mt-0.5 text-sm text-[#5C534C]">{subtitle}</p>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng bảng chi tiết"
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#544340] transition-colors hover:bg-[#FFE9E9] hover:text-[#2E1417]"
+            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#5C534C] transition-colors hover:bg-[#EAE3D9] hover:text-[#1E1916]"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>

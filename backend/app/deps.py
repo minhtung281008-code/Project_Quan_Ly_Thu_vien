@@ -12,7 +12,8 @@ from typing import Any, Literal
 
 from fastapi import Depends, HTTPException, Request, status
 
-from .config import JWT_EXPIRE_MINUTES, JWT_SECRET, SESSION_COOKIE_NAME
+from .config import JWT_EXPIRE_MINUTES, SESSION_COOKIE_NAME, SESSION_SIGNING_SECRET
+from .db import ensure_auth_schema, get_connection
 
 UserRole = Literal["librarian", "reader"]
 
@@ -26,6 +27,7 @@ class SessionUser:
     full_name: str
     role: UserRole
     member_id: str | None = None
+    token_version: int = 0
 
 
 def _b64url_encode(data: bytes) -> str:
@@ -52,7 +54,9 @@ def create_session_token(
     expire_minutes: int | None = None,
 ) -> str:
     """Create a signed HMAC-SHA256 session token with expiration timestamp."""
-    signing_secret = secret if secret is not None else JWT_SECRET
+    signing_secret = secret if secret is not None else SESSION_SIGNING_SECRET
+    if not signing_secret or not signing_secret.strip():
+        raise ValueError("Khóa ký phiên đăng nhập không được để trống.")
     ttl_minutes = expire_minutes if expire_minutes is not None else JWT_EXPIRE_MINUTES
     now = int(time.time())
     payload = {
@@ -61,6 +65,7 @@ def create_session_token(
         "full_name": str(user_data.get("full_name", "")),
         "role": str(user_data["role"]),
         "member_id": user_data.get("member_id"),
+        "tv": int(user_data.get("token_version", 0)),
         "iat": now,
         "exp": now + max(1, ttl_minutes) * 60,
     }
@@ -83,7 +88,9 @@ def verify_session_token(
     if len(parts) != 2:
         return None
     encoded, provided_sig = parts
-    signing_secret = secret if secret is not None else JWT_SECRET
+    signing_secret = secret if secret is not None else SESSION_SIGNING_SECRET
+    if not signing_secret or not signing_secret.strip():
+        return None
     expected_sig = _sign(encoded, signing_secret)
     if not hmac.compare_digest(provided_sig, expected_sig):
         return None
@@ -108,6 +115,7 @@ def verify_session_token(
         user_id = int(raw_payload["id"])
         username = str(raw_payload["username"])
         full_name = str(raw_payload.get("full_name", ""))
+        token_version = int(raw_payload.get("tv", 0))
     except (KeyError, TypeError, ValueError):
         return None
 
@@ -120,15 +128,56 @@ def verify_session_token(
         full_name=full_name,
         role=role,
         member_id=member_id,
+        token_version=token_version,
     )
 
 
+def _validate_session_against_db(session_user: SessionUser) -> SessionUser | None:
+    """Verify the account still exists, matches role/token_version, and is not soft-deleted."""
+    with get_connection() as conn:
+        ensure_auth_schema(conn)
+        row = conn.execute(
+            "SELECT id, username, full_name, role, member_id, token_version "
+            "FROM accounts WHERE id = ?",
+            (session_user.id,),
+        ).fetchone()
+        if row is None:
+            return None
+        db_role = str(row["role"])
+        if db_role not in ("librarian", "reader") or db_role != session_user.role:
+            return None
+        if int(row["token_version"]) != session_user.token_version:
+            return None
+
+        member_id_raw = row["member_id"]
+        member_id = str(member_id_raw) if member_id_raw is not None else None
+        if db_role == "reader" and member_id:
+            member_row = conn.execute(
+                "SELECT is_deleted FROM members WHERE member_id = ?",
+                (member_id,),
+            ).fetchone()
+            if member_row is not None and bool(member_row["is_deleted"]):
+                return None
+
+        return SessionUser(
+            id=int(row["id"]),
+            username=str(row["username"]),
+            full_name=str(row["full_name"]),
+            role=db_role,
+            member_id=member_id,
+            token_version=int(row["token_version"]),
+        )
+
+
 def get_current_user_optional(request: Request) -> SessionUser | None:
-    """Return authenticated SessionUser from cookie if present and valid."""
+    """Return authenticated SessionUser from cookie if present, valid, and active in DB."""
     token = request.cookies.get(SESSION_COOKIE_NAME)
     if not token:
         return None
-    return verify_session_token(token)
+    session_user = verify_session_token(token)
+    if session_user is None:
+        return None
+    return _validate_session_against_db(session_user)
 
 
 def require_user(request: Request) -> SessionUser:

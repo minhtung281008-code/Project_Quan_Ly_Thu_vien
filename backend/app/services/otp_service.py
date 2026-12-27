@@ -11,7 +11,7 @@ import secrets
 import time
 from pathlib import Path
 
-from ..config import JWT_SECRET
+from ..config import OTP_SIGNING_SECRET, is_production
 from ..db import ensure_auth_schema, get_connection
 from ..schemas.auth import AuthUserOut, OtpSentOut, RegisterOtpRequest
 from . import auth_service, mail_service
@@ -21,6 +21,7 @@ OTP_MAX_ATTEMPTS = 5
 OTP_RESEND_SECONDS = 60
 _EMAIL_PATTERN = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
 _OTP_PATTERN = re.compile(r"^\d{6}$")
+_UNIFORM_LOGIN_OTP_ERROR = "Mã OTP không hợp lệ hoặc đã hết hạn."
 
 
 class OtpRateLimitError(Exception):
@@ -32,7 +33,9 @@ class OtpRateLimitError(Exception):
 
 
 def otp_required() -> bool:
-    """Direct (OTP-less) registration is disabled unless OTP_REQUIRED=false."""
+    """Direct (OTP-less) registration is disabled in production or unless OTP_REQUIRED=false."""
+    if is_production():
+        return True
     return os.environ.get("OTP_REQUIRED", "true").strip().lower() not in {"0", "false", "no", "off"}
 
 
@@ -45,26 +48,44 @@ def normalize_email(email: str) -> str:
 
 def _hash_code(email: str, purpose: str, code: str) -> str:
     message = f"{email}|{purpose}|{code}".encode("utf-8")
-    return hmac.new(JWT_SECRET.encode("utf-8"), message, hashlib.sha256).hexdigest()
+    return hmac.new(OTP_SIGNING_SECRET.encode("utf-8"), message, hashlib.sha256).hexdigest()
 
 
-def _issue_code(
+def _check_and_touch_cooldown(conn, email: str, purpose: str) -> int:
+    """Atomically check and update resend cooldown in otp_rate_limits (independent of email_otps)."""
+    now = int(time.time())
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        previous = conn.execute(
+            "SELECT last_sent_at FROM otp_rate_limits WHERE email = ? AND purpose = ?",
+            (email, purpose),
+        ).fetchone()
+        if previous is not None:
+            elapsed = now - int(previous["last_sent_at"])
+            if elapsed < OTP_RESEND_SECONDS:
+                conn.rollback()
+                raise OtpRateLimitError(OTP_RESEND_SECONDS - elapsed)
+        conn.execute(
+            "INSERT INTO otp_rate_limits (email, purpose, last_sent_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(email, purpose) DO UPDATE SET last_sent_at = excluded.last_sent_at",
+            (email, purpose, now),
+        )
+        conn.commit()
+        return now
+    except Exception:
+        if conn.in_transaction:
+            conn.rollback()
+        raise
+
+
+def _store_code(
     conn,
     email: str,
     purpose: str,
     payload: dict[str, str] | None,
-) -> tuple[str, int]:
-    """Store a fresh OTP row (replacing any previous one) and return (code, now)."""
-    now = int(time.time())
-    previous = conn.execute(
-        "SELECT created_at FROM email_otps WHERE email = ? AND purpose = ? ORDER BY id DESC LIMIT 1",
-        (email, purpose),
-    ).fetchone()
-    if previous is not None:
-        elapsed = now - int(previous["created_at"])
-        if elapsed < OTP_RESEND_SECONDS:
-            raise OtpRateLimitError(OTP_RESEND_SECONDS - elapsed)
-
+    now: int,
+) -> str:
+    """Store a fresh OTP row (replacing any previous one) and return the plaintext code."""
     code = f"{secrets.randbelow(1_000_000):06d}"
     conn.execute("DELETE FROM email_otps WHERE email = ? AND purpose = ?", (email, purpose))
     conn.execute(
@@ -80,7 +101,7 @@ def _issue_code(
         ),
     )
     conn.commit()
-    return code, now
+    return code
 
 
 def _deliver(conn, email: str, purpose: str, code: str) -> OtpSentOut:
@@ -88,6 +109,7 @@ def _deliver(conn, email: str, purpose: str, code: str) -> OtpSentOut:
         channel = mail_service.send_otp_email(email, code, purpose, OTP_TTL_SECONDS // 60)
     except RuntimeError:
         conn.execute("DELETE FROM email_otps WHERE email = ? AND purpose = ?", (email, purpose))
+        conn.execute("DELETE FROM otp_rate_limits WHERE email = ? AND purpose = ?", (email, purpose))
         conn.commit()
         raise
     return OtpSentOut(
@@ -98,36 +120,80 @@ def _deliver(conn, email: str, purpose: str, code: str) -> OtpSentOut:
     )
 
 
-def _consume_code(conn, email: str, purpose: str, otp: str) -> dict[str, str]:
-    """Validate the OTP and return the stored payload; the row is deleted on success."""
-    if not _OTP_PATTERN.match(otp.strip()):
-        raise ValueError("Mã OTP phải gồm đúng 6 chữ số.")
-    row = conn.execute(
-        "SELECT id, code_hash, payload, expires_at, attempts FROM email_otps "
-        "WHERE email = ? AND purpose = ? ORDER BY id DESC LIMIT 1",
-        (email, purpose),
-    ).fetchone()
-    if row is None:
-        raise ValueError("Chưa có yêu cầu OTP cho email này hoặc mã đã được sử dụng.")
-    if int(row["expires_at"]) < int(time.time()):
+def _consume_code(
+    conn,
+    email: str,
+    purpose: str,
+    otp: str,
+    *,
+    uniform_error: bool = False,
+) -> dict[str, str]:
+    """Atomically validate and consume an OTP without deleting cooldown state on lockout."""
+    cleaned_otp = otp.strip()
+    if not _OTP_PATTERN.match(cleaned_otp):
+        raise ValueError(_UNIFORM_LOGIN_OTP_ERROR if uniform_error else "Mã OTP phải gồm đúng 6 chữ số.")
+
+    now = int(time.time())
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        row = conn.execute(
+            "SELECT id, code_hash, payload, expires_at, attempts FROM email_otps "
+            "WHERE email = ? AND purpose = ? ORDER BY id DESC LIMIT 1",
+            (email, purpose),
+        ).fetchone()
+        if row is None:
+            conn.rollback()
+            raise ValueError(
+                _UNIFORM_LOGIN_OTP_ERROR
+                if uniform_error
+                else "Chưa có yêu cầu OTP cho email này hoặc mã đã được sử dụng."
+            )
+
+        if int(row["expires_at"]) < now:
+            conn.execute("DELETE FROM email_otps WHERE id = ?", (row["id"],))
+            conn.commit()
+            raise ValueError(
+                _UNIFORM_LOGIN_OTP_ERROR
+                if uniform_error
+                else "Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới."
+            )
+
+        # Atomically claim one attempt BEFORE verifying hash to prevent WAL/threadpool TOCTOU races.
+        cursor = conn.execute(
+            "UPDATE email_otps SET attempts = attempts + 1 "
+            "WHERE id = ? AND attempts < ? AND expires_at >= ?",
+            (row["id"], OTP_MAX_ATTEMPTS, now),
+        )
+        if cursor.rowcount == 0:
+            conn.execute("DELETE FROM email_otps WHERE id = ?", (row["id"],))
+            conn.commit()
+            raise ValueError(
+                _UNIFORM_LOGIN_OTP_ERROR
+                if uniform_error
+                else "Bạn đã nhập sai quá nhiều lần. Vui lòng yêu cầu mã mới."
+            )
+
+        expected = str(row["code_hash"])
+        if not hmac.compare_digest(expected, _hash_code(email, purpose, cleaned_otp)):
+            new_attempts = int(row["attempts"]) + 1
+            remaining = max(OTP_MAX_ATTEMPTS - new_attempts, 0)
+            if remaining == 0:
+                conn.execute("DELETE FROM email_otps WHERE id = ?", (row["id"],))
+            conn.commit()
+            raise ValueError(
+                _UNIFORM_LOGIN_OTP_ERROR
+                if uniform_error
+                else f"Mã OTP không chính xác. Bạn còn {remaining} lần thử."
+            )
+
+        payload_raw = row["payload"]
         conn.execute("DELETE FROM email_otps WHERE id = ?", (row["id"],))
         conn.commit()
-        raise ValueError("Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới.")
-    if int(row["attempts"]) >= OTP_MAX_ATTEMPTS:
-        conn.execute("DELETE FROM email_otps WHERE id = ?", (row["id"],))
-        conn.commit()
-        raise ValueError("Bạn đã nhập sai quá nhiều lần. Vui lòng yêu cầu mã mới.")
-
-    expected = str(row["code_hash"])
-    if not hmac.compare_digest(expected, _hash_code(email, purpose, otp.strip())):
-        conn.execute("UPDATE email_otps SET attempts = attempts + 1 WHERE id = ?", (row["id"],))
-        conn.commit()
-        remaining = OTP_MAX_ATTEMPTS - int(row["attempts"]) - 1
-        raise ValueError(f"Mã OTP không chính xác. Bạn còn {max(remaining, 0)} lần thử.")
-
-    conn.execute("DELETE FROM email_otps WHERE id = ?", (row["id"],))
-    conn.commit()
-    return json.loads(str(row["payload"])) if row["payload"] else {}
+        return json.loads(str(payload_raw)) if payload_raw else {}
+    except Exception:
+        if conn.in_transaction:
+            conn.rollback()
+        raise
 
 
 def request_register_otp(
@@ -135,7 +201,7 @@ def request_register_otp(
     *,
     db_path: Path | None = None,
 ) -> OtpSentOut:
-    """Validate registration data, store it as pending, and email an OTP."""
+    """Validate registration data, enforce cooldown BEFORE PBKDF2, and email an OTP."""
     username = payload.username.strip()
     full_name = payload.full_name.strip()
     email = normalize_email(payload.email)
@@ -162,15 +228,19 @@ def request_register_otp(
         ).fetchone():
             raise ValueError("Email này đã được dùng cho một tài khoản khác.")
 
-        code, _ = _issue_code(
+        # Check & reserve cooldown BEFORE expensive PBKDF2 hashing (prevents CPU DoS on 429).
+        now = _check_and_touch_cooldown(conn, email, "register")
+        password_hash = auth_service.hash_password(payload.password)
+        code = _store_code(
             conn,
             email,
             "register",
             {
                 "username": username,
                 "full_name": full_name,
-                "password_hash": auth_service.hash_password(payload.password),
+                "password_hash": password_hash,
             },
+            now,
         )
         return _deliver(conn, email, "register", code)
 
@@ -185,7 +255,7 @@ def verify_register_otp(
     normalized = normalize_email(email)
     with get_connection(db_path) as conn:
         ensure_auth_schema(conn)
-        pending = _consume_code(conn, normalized, "register", otp)
+        pending = _consume_code(conn, normalized, "register", otp, uniform_error=False)
         if not pending:
             raise ValueError("Dữ liệu đăng ký không còn hợp lệ. Vui lòng đăng ký lại.")
 
@@ -216,7 +286,7 @@ def verify_register_otp(
 
 
 def request_login_otp(email: str, *, db_path: Path | None = None) -> OtpSentOut:
-    """Email a login OTP if an account owns the address; the reply never reveals existence."""
+    """Email a login OTP if an active account owns the address; reply and cooldown never reveal existence."""
     normalized = normalize_email(email)
     generic = OtpSentOut(
         message=f"Nếu {normalized} đã đăng ký, mã OTP gồm 6 chữ số vừa được gửi tới hộp thư.",
@@ -226,27 +296,43 @@ def request_login_otp(email: str, *, db_path: Path | None = None) -> OtpSentOut:
     )
     with get_connection(db_path) as conn:
         ensure_auth_schema(conn)
+        # Always enforce & record cooldown regardless of account existence (prevents 429 enumeration).
+        now = _check_and_touch_cooldown(conn, normalized, "login")
         account = conn.execute(
-            "SELECT id FROM accounts WHERE LOWER(email) = ?", (normalized,)
+            "SELECT id, role, member_id FROM accounts WHERE LOWER(email) = ?", (normalized,)
         ).fetchone()
         if account is None:
             return generic
-        code, _ = _issue_code(conn, normalized, "login", None)
+        if str(account["role"]) == "reader" and account["member_id"]:
+            m_row = conn.execute(
+                "SELECT is_deleted FROM members WHERE member_id = ?",
+                (str(account["member_id"]),),
+            ).fetchone()
+            if m_row is not None and bool(m_row["is_deleted"]):
+                return generic
+        code = _store_code(conn, normalized, "login", None, now)
         _deliver(conn, normalized, "login", code)
     return generic
 
 
 def verify_login_otp(email: str, otp: str, *, db_path: Path | None = None) -> AuthUserOut:
-    """Authenticate with an emailed OTP instead of a password."""
+    """Authenticate with an emailed OTP instead of a password (uniform error prevents enumeration)."""
     normalized = normalize_email(email)
     with get_connection(db_path) as conn:
         ensure_auth_schema(conn)
-        _consume_code(conn, normalized, "login", otp)
+        _consume_code(conn, normalized, "login", otp, uniform_error=True)
         row = conn.execute(
             "SELECT id, username, full_name, role, member_id, created_at "
             "FROM accounts WHERE LOWER(email) = ?",
             (normalized,),
         ).fetchone()
-    if row is None:
-        raise ValueError("Không tìm thấy tài khoản gắn với email này.")
+        if row is None:
+            raise ValueError(_UNIFORM_LOGIN_OTP_ERROR)
+        if str(row["role"]) == "reader" and row["member_id"]:
+            m_row = conn.execute(
+                "SELECT is_deleted FROM members WHERE member_id = ?",
+                (str(row["member_id"]),),
+            ).fetchone()
+            if m_row is not None and bool(m_row["is_deleted"]):
+                raise ValueError(_UNIFORM_LOGIN_OTP_ERROR)
     return auth_service._row_to_auth_user(row)

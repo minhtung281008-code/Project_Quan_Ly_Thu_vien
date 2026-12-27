@@ -10,6 +10,8 @@ data/accounts.txt
 data/loans.dat
 data/*.tmp
 data/*.db
+data/*.db-wal
+data/*.db-shm
 .env
 .env.local
 frontend/node_modules/
@@ -18,3 +20,4 @@ frontend/.next/
 *.tsbuildinfo
 *.tmp
 *.bak
+*.code-workspace

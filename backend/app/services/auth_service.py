@@ -57,6 +57,9 @@ def verify_password(password: str, stored_hash: str) -> bool:
     return hmac.compare_digest(computed_digest, expected_digest)
 
 
+_DUMMY_PASSWORD_HASH = hash_password("libraflow-dummy-timing-equalizer")
+
+
 def _row_to_auth_user(row: sqlite3.Row) -> AuthUserOut:
     role_value = cast(Literal["librarian", "reader"], str(row["role"]))
     member_id = str(row["member_id"]) if row["member_id"] is not None else None
@@ -106,6 +109,8 @@ def register_reader(
         raise ValueError("Tên đăng nhập phải có ít nhất 3 ký tự.")
     if any(ch.isspace() for ch in username):
         raise ValueError("Tên đăng nhập không được chứa khoảng trắng.")
+    if "@" in username:
+        raise ValueError("Tên đăng nhập không được chứa ký tự '@'.")
     if len(password) < 6:
         raise ValueError("Mật khẩu phải có ít nhất 6 ký tự.")
     if not full_name:
@@ -164,11 +169,57 @@ def authenticate_user(
             "FROM accounts WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)",
             (normalized_username, normalized_username),
         ).fetchone()
+        member_is_deleted = False
+        if row is not None and str(row["role"]) == "reader" and row["member_id"]:
+            m_row = conn.execute(
+                "SELECT is_deleted FROM members WHERE member_id = ?",
+                (str(row["member_id"]),),
+            ).fetchone()
+            member_is_deleted = bool(m_row["is_deleted"]) if m_row is not None else False
 
-    if row is None or not verify_password(password, str(row["password_hash"])):
+    if row is None:
+        verify_password(password, _DUMMY_PASSWORD_HASH)
         raise PermissionError("Tên đăng nhập hoặc mật khẩu không chính xác.")
 
+    if not verify_password(password, str(row["password_hash"])):
+        raise PermissionError("Tên đăng nhập hoặc mật khẩu không chính xác.")
+
+    if member_is_deleted:
+        raise PermissionError("Tài khoản bạn đọc đã bị tạm khóa.")
+
     return _row_to_auth_user(row)
+
+
+def get_account_token_version(
+    account_id: int,
+    *,
+    db_path: Path | None = None,
+) -> int:
+    """Return the current server-side token_version for an account."""
+    with get_connection(db_path) as conn:
+        ensure_auth_schema(conn)
+        row = conn.execute(
+            "SELECT token_version FROM accounts WHERE id = ?",
+            (account_id,),
+        ).fetchone()
+    if row is None:
+        raise LookupError(f"Không tìm thấy tài khoản với mã '{account_id}'.")
+    return int(row["token_version"])
+
+
+def increment_token_version(
+    account_id: int,
+    *,
+    db_path: Path | None = None,
+) -> None:
+    """Increment token_version to immediately revoke all active session cookies."""
+    with get_connection(db_path) as conn:
+        ensure_auth_schema(conn)
+        conn.execute(
+            "UPDATE accounts SET token_version = token_version + 1 WHERE id = ?",
+            (account_id,),
+        )
+        conn.commit()
 
 
 def get_account_by_id(

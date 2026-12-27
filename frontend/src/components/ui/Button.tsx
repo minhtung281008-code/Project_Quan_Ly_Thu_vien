@@ -22,17 +22,17 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    "bg-[#5C1D13] text-white hover:bg-[#793327] active:bg-[#4B160E] border border-transparent",
+    "bg-[#6E2419] text-white hover:bg-[#541A11] active:bg-[#43140D] border border-transparent",
   accent:
-    "bg-[#5C1D13] text-white hover:bg-[#793327] active:bg-[#4B160E] border border-transparent",
+    "bg-[#6E2419] text-white hover:bg-[#541A11] active:bg-[#43140D] border border-transparent",
   secondary:
-    "bg-[#FFF0F0] text-[#5C1D13] hover:bg-[#FFE9E9] border border-[#DAC1BD]",
+    "bg-[#F3EFE9] text-[#6E2419] hover:bg-[#EAE3D9] border border-[#E2D9CE]",
   outline:
-    "bg-white text-[#2E1417] hover:bg-[#FFF0F0] border border-[#DAC1BD]",
+    "bg-white text-[#1E1916] hover:bg-[#F3EFE9] border border-[#E2D9CE]",
   ghost:
-    "bg-transparent text-[#544340] hover:bg-[#FFF0F0] hover:text-[#2E1417] border border-transparent",
+    "bg-transparent text-[#5C534C] hover:bg-[#EAE3D9] hover:text-[#1E1916] border border-transparent",
   destructive:
-    "bg-[#BA1A1A] text-white hover:bg-[#93000A] active:bg-[#690005] border border-transparent",
+    "bg-[#B42318] text-white hover:bg-[#912018] active:bg-[#7A1B14] border border-transparent",
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -58,7 +58,7 @@ export function Button({
     <button
       type={type}
       disabled={isDisabled}
-      className={`inline-flex cursor-pointer items-center justify-center font-medium transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5C1D13] disabled:cursor-not-allowed disabled:opacity-60 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex cursor-pointer items-center justify-center font-medium transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#6E2419] disabled:cursor-not-allowed disabled:opacity-60 ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...rest}
     >
       {loading ? (

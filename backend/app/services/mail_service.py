@@ -10,6 +10,8 @@ import sys
 from email.message import EmailMessage
 from typing import Literal
 
+from ..config import is_production
+
 DeliveryChannel = Literal["smtp", "console"]
 
 _PURPOSE_TEXT = {
@@ -24,7 +26,7 @@ def smtp_configured() -> bool:
 
 
 def _is_production() -> bool:
-    return os.environ.get("APP_ENV", "development").strip().lower() == "production"
+    return is_production()
 
 
 def _send_email(
@@ -177,7 +179,7 @@ def send_overdue_reminder_email(
         subject=subject,
         text_body=text_body,
         html_body=html_body,
-        require_smtp_in_prod=False,
+        require_smtp_in_prod=True,
         dev_log_line=(
             f"[REMINDER] loan={loan_id} -> {to_email} "
             f"(book={book_title}, overdue={overdue_days}d, fine={fine_str})"

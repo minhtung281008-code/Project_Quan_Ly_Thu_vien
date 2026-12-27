@@ -74,12 +74,12 @@ export function AdminSidebar() {
             aria-current={active ? "page" : undefined}
             className={`flex min-h-[42px] cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors duration-100 ${
               active
-                ? "bg-[#5C1D13] text-white"
-                : "text-[#2E1417] hover:bg-[#FFE9E9]"
+                ? "bg-[#6E2419] text-white"
+                : "text-[#1E1916] hover:bg-[#EAE3D9]"
             }`}
           >
             <Icon
-              className={`h-5 w-5 shrink-0 ${active ? "text-white" : "text-[#544340]"}`}
+              className={`h-5 w-5 shrink-0 ${active ? "text-white" : "text-[#5C534C]"}`}
               aria-hidden="true"
             />
             <span>{item.label}</span>
@@ -92,13 +92,13 @@ export function AdminSidebar() {
   return (
     <>
       {/* Mobile Top Bar */}
-      <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#DAC1BD] bg-[#FFF8F7] px-4 lg:hidden">
+      <div className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-[#E2D9CE] bg-[#FAF8F5] px-4 lg:hidden">
         <Link href="/admin" className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#5C1D13] text-white">
+          <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#6E2419] text-white">
             <BookOpen className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="leading-tight">
-            <span className="font-headline block text-lg font-bold text-[#2E1417]">
+            <span className="font-headline block text-lg font-bold text-[#1E1916]">
               Thư Viện Số
             </span>
           </div>
@@ -107,25 +107,25 @@ export function AdminSidebar() {
           type="button"
           onClick={() => setMobileOpen(true)}
           aria-label="Mở menu điều hướng"
-          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border border-[#DAC1BD] bg-white text-[#2E1417]"
+          className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border border-[#E2D9CE] bg-white text-[#1E1916]"
         >
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
-      {/* Desktop Persistent Left Sidebar (Stitch Parity) */}
-      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:justify-between lg:border-r lg:border-[#DAC1BD] lg:bg-[#FFF0F0]">
+      {/* Desktop Persistent Left Sidebar */}
+      <aside className="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:flex lg:w-64 lg:flex-col lg:justify-between lg:border-r lg:border-[#E2D9CE] lg:bg-[#F3EFE9]">
         <div className="flex flex-col gap-8 p-6">
           {/* Brand Mark */}
           <Link href="/admin" className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#5C1D13] text-white">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-[#6E2419] text-white">
               <BookOpen className="h-5 w-5" aria-hidden="true" />
             </span>
             <div className="flex flex-col">
-              <span className="font-headline text-[22px] font-bold leading-tight text-[#2E1417]">
+              <span className="font-headline text-[22px] font-bold leading-tight text-[#1E1916]">
                 Thư Viện Số
               </span>
-              <span className="text-xs font-medium text-[#544340]">
+              <span className="text-xs font-medium text-[#5C534C]">
                 Trung tâm Học liệu
               </span>
             </div>
@@ -135,10 +135,10 @@ export function AdminSidebar() {
         </div>
 
         {/* Bottom Role Switcher & Librarian Profile */}
-        <div className="flex flex-col gap-4 border-t border-[#DAC1BD] p-4">
+        <div className="flex flex-col gap-4 border-t border-[#E2D9CE] p-4">
           <Link
             href="/"
-            className="flex items-center justify-between rounded-md border border-[#DAC1BD] bg-white px-3 py-2 text-xs font-medium text-[#37608F] transition-colors hover:bg-[#FFE9E9]"
+            className="flex items-center justify-between rounded-md border border-[#E2D9CE] bg-white px-3 py-2 text-xs font-medium text-[#234B6E] transition-colors hover:bg-[#EAE3D9]"
           >
             <span className="flex items-center gap-2">
               <Globe className="h-4 w-4" aria-hidden="true" />
@@ -149,14 +149,14 @@ export function AdminSidebar() {
 
           <div className="flex items-center justify-between gap-2 px-1">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#793327] text-xs font-medium text-[#FF9E8D]">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#6E2419] text-xs font-medium text-[#F3E7E4]">
                 {getInitials(user?.full_name)}
               </div>
               <div className="flex min-w-0 flex-col">
-                <span className="truncate text-sm font-medium text-[#2E1417]">
+                <span className="truncate text-sm font-medium text-[#1E1916]">
                   {user?.full_name ?? "Thủ thư"}
                 </span>
-                <span className="truncate text-xs text-[#544340]">
+                <span className="truncate text-xs text-[#5C534C]">
                   Thủ thư · @{user?.username ?? "admin"}
                 </span>
               </div>
@@ -166,7 +166,7 @@ export function AdminSidebar() {
               onClick={handleLogout}
               title="Đăng xuất"
               aria-label="Đăng xuất"
-              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[#DAC1BD] bg-white text-[#BA1A1A] transition-colors hover:bg-[#FFDAD6]"
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-md border border-[#E2D9CE] bg-white text-[#B42318] transition-colors hover:bg-[#FDECEB]"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -178,32 +178,32 @@ export function AdminSidebar() {
       {mobileOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden" role="dialog" aria-modal="true">
           <div
-            className="fixed inset-0 bg-[#46282B]/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#1E1916]/40 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col justify-between bg-[#FFF0F0] shadow-2xl">
+          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col justify-between bg-[#F3EFE9] shadow-2xl">
             <div className="p-5">
-              <div className="mb-6 flex items-center justify-between border-b border-[#DAC1BD] pb-4">
-                <span className="font-headline text-xl font-bold text-[#2E1417]">
+              <div className="mb-6 flex items-center justify-between border-b border-[#E2D9CE] pb-4">
+                <span className="font-headline text-xl font-bold text-[#1E1916]">
                   Thư Viện Số
                 </span>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
                   aria-label="Đóng thanh điều hướng"
-                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-[#DAC1BD] bg-white text-[#2E1417]"
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-md border border-[#E2D9CE] bg-white text-[#1E1916]"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
               {renderLinks(() => setMobileOpen(false))}
             </div>
-            <div className="border-t border-[#DAC1BD] p-4 space-y-3">
+            <div className="space-y-3 border-t border-[#E2D9CE] p-4">
               <Link
                 href="/"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-between rounded-md border border-[#DAC1BD] bg-white px-3 py-2 text-xs font-medium text-[#37608F]"
+                className="flex items-center justify-between rounded-md border border-[#E2D9CE] bg-white px-3 py-2 text-xs font-medium text-[#234B6E]"
               >
                 <span className="flex items-center gap-2">
                   <Globe className="h-4 w-4" aria-hidden="true" />
@@ -214,7 +214,7 @@ export function AdminSidebar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#DAC1BD] bg-white text-xs font-medium text-[#BA1A1A]"
+                className="flex min-h-[40px] w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-[#E2D9CE] bg-white text-xs font-medium text-[#B42318] transition-colors hover:bg-[#FDECEB]"
               >
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 Đăng xuất

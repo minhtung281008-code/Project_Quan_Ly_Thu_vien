@@ -6,6 +6,7 @@ Chạy lệnh:
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 import sys
@@ -23,6 +24,7 @@ def check_db() -> bool:
     if not DB_PATH.exists():
         print(f"[FAIL] Chưa thấy database tại {DB_PATH}. Hãy chạy: python backend/init_db.py")
         return False
+    conn = None
     try:
         conn = sqlite3.connect(DB_PATH)
         tables = {
@@ -31,16 +33,38 @@ def check_db() -> bool:
                 "SELECT name FROM sqlite_master WHERE type='table'"
             ).fetchall()
         }
-        conn.close()
-        required = {"accounts", "books", "members", "loans"}
+        required = {"accounts", "books", "members", "loans", "email_otps"}
         missing = required - tables
         if missing:
             print(f"[FAIL] Thiếu bảng trong DB: {sorted(missing)}")
             return False
-        print(f"[OK] SQLite DB ({DB_PATH}) đủ 4 bảng: {sorted(required)}")
+        print(f"[OK] SQLite DB ({DB_PATH}) đủ {len(required)} bảng: {sorted(required)}")
         return True
     except Exception as exc:
         print(f"[FAIL] Lỗi đọc SQLite DB: {exc}")
+        return False
+    finally:
+        if conn is not None:
+            conn.close()
+
+
+def check_backend_health(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(url, timeout=3) as resp:
+            if not (200 <= resp.status < 300):
+                print(f"[FAIL] Backend FastAPI ({url}) -> HTTP {resp.status}")
+                return False
+            body = json.loads(resp.read().decode("utf-8"))
+            if body.get("status") != "ok" or body.get("database") != "connected":
+                print(f"[FAIL] Backend FastAPI ({url}) payload không hợp lệ: {body}")
+                return False
+            print(
+                f"[OK] Backend FastAPI ({url}) -> HTTP {resp.status} "
+                f"(status={body.get('status')}, database={body.get('database')})"
+            )
+            return True
+    except (urllib.error.URLError, json.JSONDecodeError, ValueError) as exc:
+        print(f"[WARN] Backend FastAPI ({url}) chưa phản hồi hợp lệ: {exc}")
         return False
 
 
@@ -48,7 +72,7 @@ def check_http(name: str, url: str) -> bool:
     try:
         with urllib.request.urlopen(url, timeout=3) as resp:
             print(f"[OK] {name} ({url}) -> HTTP {resp.status}")
-            return 200 <= resp.status < 400
+            return resp.status == 200
     except urllib.error.URLError as exc:
         print(f"[WARN] {name} ({url}) chưa phản hồi: {exc.reason}")
         return False
@@ -56,9 +80,11 @@ def check_http(name: str, url: str) -> bool:
 
 def main() -> int:
     ok_db = check_db()
-    ok_be = check_http("Backend FastAPI", BACKEND_URL)
-    ok_fe = check_http("Frontend Next.js", FRONTEND_URL)
-    return 0 if (ok_db and ok_be and ok_fe) else 1
+    ok_be = check_backend_health(BACKEND_URL)
+    frontend_base = FRONTEND_URL.rstrip("/")
+    ok_fe = check_http("Frontend Next.js (/)", f"{frontend_base}/")
+    ok_sim = check_http("Frontend Next.js (/simulator)", f"{frontend_base}/simulator")
+    return 0 if (ok_db and ok_be and ok_fe and ok_sim) else 1
 
 
 if __name__ == "__main__":

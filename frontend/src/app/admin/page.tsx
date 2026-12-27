@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   BookmarkCheck,
@@ -28,10 +29,41 @@ import {
 import { formatDateVn, formatVnd } from "@/lib/format";
 import type { DashboardStats, LoanRecord } from "@/types/library";
 import { useToast } from "@/components/providers/ToastProvider";
-import { DashboardCharts } from "@/components/charts/DashboardCharts";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+
+function ChartsSkeleton() {
+  return (
+    <div className="grid gap-6 lg:grid-cols-12" aria-label="Đang tải biểu đồ thống kê">
+      <div className="rounded-lg border border-[#E2D9CE] bg-white p-5 sm:p-6 lg:col-span-7">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div className="space-y-2">
+            <div className="h-6 w-48 animate-pulse rounded bg-[#EAE3D9]" />
+            <div className="h-3.5 w-64 animate-pulse rounded bg-[#F3EFE9]" />
+          </div>
+          <div className="h-10 w-10 animate-pulse rounded-md bg-[#F3EFE9]" />
+        </div>
+        <div className="h-72 w-full animate-pulse rounded-md bg-[#F3EFE9]" />
+      </div>
+      <div className="rounded-lg border border-[#E2D9CE] bg-white p-5 sm:p-6 lg:col-span-5">
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div className="space-y-2">
+            <div className="h-6 w-48 animate-pulse rounded bg-[#EAE3D9]" />
+            <div className="h-3.5 w-52 animate-pulse rounded bg-[#F3EFE9]" />
+          </div>
+          <div className="h-10 w-10 animate-pulse rounded-md bg-[#F3EFE9]" />
+        </div>
+        <div className="h-72 w-full animate-pulse rounded-md bg-[#F3EFE9]" />
+      </div>
+    </div>
+  );
+}
+
+const DashboardCharts = dynamic(
+  () => import("@/components/charts/DashboardCharts").then((m) => m.DashboardCharts),
+  { ssr: false, loading: () => <ChartsSkeleton /> }
+);
 
 type QuickFilter = "all" | "active" | "overdue" | "returned";
 
@@ -214,14 +246,14 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Stitch Editorial Hero Header */}
-      <section className="grid grid-cols-1 overflow-hidden rounded-md border border-[#DAC1BD] bg-[#FFF0F0] lg:grid-cols-12">
+      {/* Editorial Hero Header */}
+      <section className="grid grid-cols-1 overflow-hidden rounded-lg border border-[#E2D9CE] bg-[#F3EFE9] lg:grid-cols-12">
         <div className="flex flex-col justify-between gap-4 p-6 lg:col-span-8">
           <div className="flex flex-col gap-1">
-            <h1 className="font-display text-[28px] font-bold leading-tight text-[#2E1417] lg:text-[40px] lg:leading-[48px]">
+            <h1 className="font-display text-[28px] font-bold leading-tight text-[#1E1916] lg:text-[40px] lg:leading-[48px]">
               Bảng điều khiển tổng quan
             </h1>
-            <p className="text-sm text-[#544340]">
+            <p className="text-sm text-[#5C534C]">
               {todayLabel} · Kho lưu hành trung tâm · Trung tâm Học liệu
             </p>
           </div>
@@ -231,7 +263,7 @@ export default function AdminDashboardPage() {
               variant="outline"
               loading={exportingCsv}
               onClick={() => void handleExportCsv()}
-              icon={<Download className="h-4 w-4 text-[#544340]" />}
+              icon={<Download className="h-4 w-4 text-[#5C534C]" />}
             >
               Xuất báo cáo ngày
             </Button>
@@ -252,13 +284,21 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        <div className="h-40 min-h-[140px] border-t border-[#DAC1BD] lg:col-span-4 lg:h-auto lg:border-l lg:border-t-0">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="https://lh3.googleusercontent.com/aida/ALJJyrAfyHzDsnL46Cm9etIbRXmwmPuj_KSmmPEXqpGtKMlb-5gp4OzsIsqUevY0D_e6b6JA3XMxWm1ZOm5X0B6lMuMfRCIr9KKMSVzrzgPpY71JuyQS0ktqTIpJjotGQt5pXwBs6avYlkJbzfjsw88imOEW_Cg6jaCBUVjKfYPjWj8l30PbKqNufsACJDQZauAzdOV4LLQgHAYyLgXZBy_B-ztu2Y6cZmSnZpZ02xXxRY3AWZa10uOBLbIJQ4-T6TCWUw"
-            alt="Những cuốn sách xếp ngay ngắn trên bàn đọc thư viện"
-            className="h-full w-full object-cover"
-          />
+        <div className="hidden flex-col justify-between border-l border-[#E2D9CE] bg-[#6E2419] p-6 text-[#FAF8F5] lg:col-span-4 lg:flex">
+          <div className="flex items-center justify-between">
+            <span className="font-mono text-xs uppercase tracking-wider text-[#E2D9CE]">
+              Kho lưu hành
+            </span>
+            <BookOpen className="h-5 w-5 text-[#E2D9CE]" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            <p className="font-headline text-xl font-bold leading-snug">
+              Trung tâm Học liệu số
+            </p>
+            <p className="text-xs text-[#E2D9CE]/90">
+              Hạn mượn 14 ngày · Gia hạn +7 ngày · Phí trễ 5.000đ/ngày
+            </p>
+          </div>
         </div>
       </section>
 
@@ -278,92 +318,92 @@ export default function AdminDashboardPage() {
           {Array.from({ length: 4 }).map((_, i) => (
             <div
               key={i}
-              className="h-28 animate-pulse rounded-md border border-[#DAC1BD] bg-white p-5"
+              className="h-28 animate-pulse rounded-lg border border-[#E2D9CE] bg-white p-5"
             />
           ))}
         </div>
       ) : (
         <>
-          {/* 4 Stitch KPI Cards */}
+          {/* 4 KPI Cards */}
           <section
             aria-label="Chỉ số vận hành trong ngày"
             className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
           >
-            <article className="flex flex-col justify-between gap-3 rounded-md border border-[#DAC1BD] bg-white p-5">
+            <article className="flex flex-col justify-between gap-3 rounded-lg border border-[#E2D9CE] bg-white p-5">
               <header className="flex items-center justify-between gap-2">
-                <h2 className="font-sans text-sm font-medium text-[#544340]">
+                <h2 className="font-sans text-sm font-medium text-[#5C534C]">
                   Đang được mượn
                 </h2>
-                <BookOpen className="h-5 w-5 text-[#37608F]" aria-hidden="true" />
+                <BookOpen className="h-5 w-5 text-[#234B6E]" aria-hidden="true" />
               </header>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-headline text-[28px] font-bold tabular-nums text-[#2E1417]">
+                <span className="font-headline text-[28px] font-bold tabular-nums text-[#1E1916]">
                   {stats.active_loans.toLocaleString("vi-VN")}
                 </span>
-                <span className="text-xs font-medium tabular-nums text-[#1F6E4A]">
+                <span className="text-xs font-medium tabular-nums text-[#1B5E4A]">
                   {stats.available_copies}/{stats.total_copies} bản sẵn sàng
                 </span>
               </div>
             </article>
 
-            <article className="flex flex-col justify-between gap-3 rounded-md border border-[#DAC1BD] bg-white p-5">
+            <article className="flex flex-col justify-between gap-3 rounded-lg border border-[#E2D9CE] bg-white p-5">
               <header className="flex items-center justify-between gap-2">
-                <h2 className="font-sans text-sm font-medium text-[#544340]">
+                <h2 className="font-sans text-sm font-medium text-[#5C534C]">
                   Tổng đầu sách &amp; Độc giả
                 </h2>
-                <Undo2 className="h-5 w-5 text-[#003A32]" aria-hidden="true" />
+                <Undo2 className="h-5 w-5 text-[#1B5E4A]" aria-hidden="true" />
               </header>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-headline text-[28px] font-bold tabular-nums text-[#2E1417]">
+                <span className="font-headline text-[28px] font-bold tabular-nums text-[#1E1916]">
                   {stats.total_books.toLocaleString("vi-VN")}
                 </span>
-                <span className="text-xs font-medium tabular-nums text-[#544340]">
+                <span className="text-xs font-medium tabular-nums text-[#5C534C]">
                   {stats.total_members} thẻ độc giả
                 </span>
               </div>
             </article>
 
-            <article className="flex flex-col justify-between gap-3 rounded-md border border-[#DAC1BD] bg-white p-5">
+            <article className="flex flex-col justify-between gap-3 rounded-lg border border-[#E2D9CE] bg-white p-5">
               <header className="flex items-center justify-between gap-2">
-                <h2 className="font-sans text-sm font-medium text-[#544340]">
+                <h2 className="font-sans text-sm font-medium text-[#5C534C]">
                   Quá hạn cần nhắc
                 </h2>
-                <Clock className="h-5 w-5 text-[#BA1A1A]" aria-hidden="true" />
+                <Clock className="h-5 w-5 text-[#B42318]" aria-hidden="true" />
               </header>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-headline text-[28px] font-bold tabular-nums text-[#BA1A1A]">
+                <span className="font-headline text-[28px] font-bold tabular-nums text-[#B42318]">
                   {stats.overdue_loans.toLocaleString("vi-VN")}
                 </span>
-                <span className="text-xs font-medium tabular-nums text-[#BA1A1A]">
+                <span className="text-xs font-medium tabular-nums text-[#B42318]">
                   Phạt: {formatVnd((stats.estimated_fine ?? 0) + (stats.collected_fine ?? 0))}
                 </span>
               </div>
             </article>
 
-            <article className="flex flex-col justify-between gap-3 rounded-md border border-[#DAC1BD] bg-white p-5">
+            <article className="flex flex-col justify-between gap-3 rounded-lg border border-[#E2D9CE] bg-white p-5">
               <header className="flex items-center justify-between gap-2">
-                <h2 className="font-sans text-sm font-medium text-[#544340]">
+                <h2 className="font-sans text-sm font-medium text-[#5C534C]">
                   Đặt trước chờ nhận
                 </h2>
-                <BookmarkCheck className="h-5 w-5 text-[#5C1D13]" aria-hidden="true" />
+                <BookmarkCheck className="h-5 w-5 text-[#6E2419]" aria-hidden="true" />
               </header>
               <div className="flex items-baseline justify-between gap-2">
-                <span className="font-headline text-[28px] font-bold tabular-nums text-[#2E1417]">
+                <span className="font-headline text-[28px] font-bold tabular-nums text-[#1E1916]">
                   {stats.pending_loans.toLocaleString("vi-VN")}
                 </span>
-                <span className="text-xs font-medium text-[#544340]">
+                <span className="text-xs font-medium text-[#5C534C]">
                   Chờ duyệt tại quầy
                 </span>
               </div>
             </article>
           </section>
 
-          {/* Stitch Asymmetric 8 / 4 Workspace */}
+          {/* Asymmetric 8 / 4 Workspace */}
           <section className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
             {/* Left 8 Cols: Recent Circulation Table */}
             <div className="flex min-w-0 flex-col gap-4 xl:col-span-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-headline text-[22px] font-bold text-[#2E1417]">
+                <h2 className="font-headline text-[22px] font-bold text-[#1E1916]">
                   Hoạt động mượn trả gần đây
                 </h2>
 
@@ -386,8 +426,8 @@ export default function AdminDashboardPage() {
                       onClick={() => setFilter(chip.key)}
                       className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-medium transition-colors duration-100 ${
                         filter === chip.key
-                          ? "bg-[#5C1D13] text-white"
-                          : "border border-[#DAC1BD] bg-white text-[#544340] hover:bg-[#FFF0F0]"
+                          ? "bg-[#6E2419] text-white"
+                          : "border border-[#E2D9CE] bg-white text-[#5C534C] hover:bg-[#EAE3D9]"
                       }`}
                     >
                       {chip.label}
@@ -396,34 +436,34 @@ export default function AdminDashboardPage() {
                 </div>
               </div>
 
-              <div className="overflow-hidden rounded-md border border-[#DAC1BD] bg-white">
+              <div className="overflow-hidden rounded-lg border border-[#E2D9CE] bg-white">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[680px] border-collapse text-left">
-                    <thead className="border-b border-[#DAC1BD] bg-[#FFF0F0]">
+                  <table className="w-full min-w-[520px] border-collapse text-left">
+                    <thead className="border-b border-[#E2D9CE] bg-[#F3EFE9]">
                       <tr>
-                        <th className="px-4 py-3.5 text-xs font-medium uppercase tracking-wider text-[#544340]">
+                        <th className="px-3 py-3 text-xs font-medium text-[#5C534C]">
                           Đầu sách
                         </th>
-                        <th className="px-4 py-3.5 text-xs font-medium uppercase tracking-wider text-[#544340]">
+                        <th className="px-3 py-3 text-xs font-medium text-[#5C534C]">
                           Độc giả
                         </th>
-                        <th className="px-4 py-3.5 text-xs font-medium uppercase tracking-wider text-[#544340]">
+                        <th className="px-3 py-3 text-xs font-medium text-[#5C534C]">
                           Hạn trả
                         </th>
-                        <th className="px-4 py-3.5 text-xs font-medium uppercase tracking-wider text-[#544340]">
+                        <th className="px-3 py-3 text-xs font-medium text-[#5C534C]">
                           Trạng thái
                         </th>
-                        <th className="px-4 py-3.5 text-right text-xs font-medium uppercase tracking-wider text-[#544340]">
+                        <th className="px-3 py-3 text-right text-xs font-medium text-[#5C534C] whitespace-nowrap">
                           Thao tác
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#DAC1BD]">
+                    <tbody className="divide-y divide-[#E2D9CE]">
                       {filteredLoans.length === 0 ? (
                         <tr>
                           <td
                             colSpan={5}
-                            className="px-4 py-10 text-center text-sm text-[#544340]"
+                            className="px-4 py-10 text-center text-sm text-[#5C534C]"
                           >
                             Chưa có giao dịch nào phù hợp bộ lọc.
                           </td>
@@ -432,29 +472,29 @@ export default function AdminDashboardPage() {
                         filteredLoans.map((loan) => (
                           <tr
                             key={loan.loan_id}
-                            className="transition-colors duration-100 hover:bg-[#FFF0F0]"
+                            className="transition-colors duration-100 hover:bg-[#FAF8F5]"
                           >
                             <td className="px-4 py-3.5">
-                              <div className="text-[15px] font-medium text-[#2E1417]">
+                              <div className="text-[15px] font-medium text-[#1E1916]">
                                 {loan.book_title ?? loan.book_id}
                               </div>
-                              <div className="font-mono text-xs tabular-nums text-[#544340]">
+                              <div className="font-mono text-xs tabular-nums text-[#5C534C]">
                                 {loan.book_id} · {loan.loan_id}
                               </div>
                             </td>
                             <td className="px-4 py-3.5">
-                              <div className="text-sm text-[#2E1417]">
+                              <div className="text-sm text-[#1E1916]">
                                 {loan.member_name ?? loan.member_id}
                               </div>
-                              <div className="font-mono text-xs tabular-nums text-[#544340]">
+                              <div className="font-mono text-xs tabular-nums text-[#5C534C]">
                                 {loan.member_id}
                               </div>
                             </td>
                             <td
                               className={`font-mono px-4 py-3.5 text-[13px] tabular-nums ${
                                 isOverdue(loan)
-                                  ? "text-[#BA1A1A]"
-                                  : "text-[#2E1417]"
+                                  ? "text-[#B42318]"
+                                  : "text-[#1E1916]"
                               }`}
                             >
                               {formatDateVn(loan.due_date)}
@@ -478,7 +518,7 @@ export default function AdminDashboardPage() {
                                   type="button"
                                   disabled={busyLoanId === loan.loan_id}
                                   onClick={() => void handleQuickReturn(loan.loan_id)}
-                                  className="cursor-pointer rounded-md border border-[#DAC1BD] bg-white px-3 py-1.5 text-xs font-medium text-[#2E1417] transition-colors hover:bg-[#FFE9E9] disabled:opacity-50"
+                                  className="cursor-pointer rounded-md border border-[#E2D9CE] bg-white px-3 py-1.5 text-xs font-medium text-[#1E1916] transition-colors hover:bg-[#EAE3D9] disabled:opacity-50"
                                 >
                                   Trả sách
                                 </button>
@@ -487,14 +527,14 @@ export default function AdminDashboardPage() {
                                   type="button"
                                   disabled={busyLoanId === loan.loan_id}
                                   onClick={() => void handleQuickApprove(loan.loan_id)}
-                                  className="cursor-pointer rounded-md bg-[#FFF0F0] px-3 py-1.5 text-xs font-medium text-[#5C1D13] transition-colors hover:bg-[#FFE9E9] disabled:opacity-50"
+                                  className="cursor-pointer rounded-md bg-[#F3EFE9] px-3 py-1.5 text-xs font-medium text-[#6E2419] transition-colors hover:bg-[#EAE3D9] disabled:opacity-50"
                                 >
                                   Duyệt giao
                                 </button>
                               ) : (
                                 <Link
                                   href="/admin/loans"
-                                  className="rounded-md px-3 py-1.5 text-xs font-medium text-[#37608F] hover:bg-[#FFF0F0]"
+                                  className="rounded-md px-3 py-1.5 text-xs font-medium text-[#234B6E] hover:bg-[#F3EFE9]"
                                 >
                                   Xem phiếu
                                 </Link>
@@ -512,25 +552,25 @@ export default function AdminDashboardPage() {
             {/* Right 4 Cols: Alerts & Pickup Queue */}
             <div className="flex flex-col gap-6 xl:col-span-4">
               {/* Card 1: Overdue Reminders */}
-              <article className="flex flex-col gap-4 rounded-md border border-[#DAC1BD] bg-white p-6">
+              <article className="flex flex-col gap-4 rounded-lg border border-[#E2D9CE] bg-white p-6">
                 <header className="flex items-center justify-between gap-2">
                   <div>
-                    <h2 className="font-sans text-lg font-bold text-[#2E1417]">
+                    <h2 className="font-sans text-lg font-bold text-[#1E1916]">
                       Cần gửi nhắc hạn
                     </h2>
-                    <p className="text-sm text-[#544340]">
+                    <p className="text-sm text-[#5C534C]">
                       Phiếu quá hạn ưu tiên liên hệ
                     </p>
                   </div>
-                  <Mail className="h-5 w-5 text-[#BA1A1A]" aria-hidden="true" />
+                  <Mail className="h-5 w-5 text-[#B42318]" aria-hidden="true" />
                 </header>
 
                 {overdueLoans.length === 0 ? (
-                  <p className="rounded-md bg-[#FFF8F7] px-3 py-4 text-center text-xs text-[#544340]">
+                  <p className="rounded-md bg-[#FAF8F5] px-3 py-4 text-center text-xs text-[#5C534C]">
                     Hiện không có phiếu mượn quá hạn.
                   </p>
                 ) : (
-                  <ul className="divide-y divide-[#DAC1BD]">
+                  <ul className="divide-y divide-[#E2D9CE]">
                     {overdueLoans.map((item) => (
                       <li
                         key={item.loan_id}
@@ -538,21 +578,21 @@ export default function AdminDashboardPage() {
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="truncate text-[15px] font-medium text-[#2E1417]">
+                            <span className="truncate text-[15px] font-medium text-[#1E1916]">
                               {item.member_name ?? item.member_id}
                             </span>
                             {item.last_reminded_at ? (
-                              <span className="shrink-0 rounded bg-[#D3F4E2] px-1.5 py-0.5 text-[10px] font-medium text-[#0B3B24]">
+                              <span className="shrink-0 rounded-full bg-[#E6F2EE] px-2 py-0.5 text-[10px] font-medium text-[#1B5E4A]">
                                 Đã nhắc
                               </span>
                             ) : null}
                           </div>
-                          <div className="truncate text-xs text-[#544340]">
+                          <div className="truncate text-xs text-[#5C534C]">
                             {item.book_title ?? item.book_id} · Quá{" "}
                             {item.overdue_days ?? 0} ngày
                           </div>
                           {item.member_email ? (
-                            <div className="font-mono truncate text-[11px] text-[#87726F]">
+                            <div className="font-mono truncate text-[11px] text-[#7A6F66]">
                               {item.member_email}
                             </div>
                           ) : null}
@@ -561,7 +601,7 @@ export default function AdminDashboardPage() {
                           type="button"
                           disabled={remindingLoanId === item.loan_id}
                           onClick={() => void handleQuickRemind(item.loan_id)}
-                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-[#DAC1BD] bg-white px-2.5 py-1 text-xs font-medium text-[#5C1D13] transition-colors hover:bg-[#FFF0F0] disabled:opacity-50"
+                          className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md border border-[#E2D9CE] bg-white px-2.5 py-1 text-xs font-medium text-[#6E2419] transition-colors hover:bg-[#F3EFE9] disabled:opacity-50"
                         >
                           <Send className="h-3 w-3" aria-hidden="true" />
                           {remindingLoanId === item.loan_id ? "Đang gửi..." : "Gửi nhắc"}
@@ -571,10 +611,10 @@ export default function AdminDashboardPage() {
                   </ul>
                 )}
 
-                <footer className="flex items-center justify-between gap-2 border-t border-[#DAC1BD] pt-3">
+                <footer className="flex items-center justify-between gap-2 border-t border-[#E2D9CE] pt-3">
                   <Link
                     href="/admin/loans"
-                    className="rounded-md px-2 py-1.5 text-xs font-medium text-[#37608F] hover:bg-[#FFF0F0]"
+                    className="rounded-md px-2 py-1.5 text-xs font-medium text-[#234B6E] hover:bg-[#F3EFE9]"
                   >
                     Xem tất cả
                   </Link>
@@ -582,7 +622,7 @@ export default function AdminDashboardPage() {
                     type="button"
                     disabled={remindingAll || stats.overdue_loans === 0}
                     onClick={() => void handleBulkRemind()}
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#5C1D13] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#793327] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#6E2419] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#541A11] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                     {remindingAll
@@ -593,35 +633,35 @@ export default function AdminDashboardPage() {
               </article>
 
               {/* Card 2: Counter Pickup Queue */}
-              <article className="flex flex-col gap-4 rounded-md border border-[#DAC1BD] bg-white p-6">
+              <article className="flex flex-col gap-4 rounded-lg border border-[#E2D9CE] bg-white p-6">
                 <header className="flex items-center justify-between gap-2">
                   <div>
-                    <h2 className="font-sans text-lg font-bold text-[#2E1417]">
+                    <h2 className="font-sans text-lg font-bold text-[#1E1916]">
                       Đặt trước chờ nhận
                     </h2>
-                    <p className="text-sm text-[#544340]">
+                    <p className="text-sm text-[#5C534C]">
                       Yêu cầu đặt mượn từ Cổng độc giả
                     </p>
                   </div>
-                  <Inbox className="h-5 w-5 text-[#37608F]" aria-hidden="true" />
+                  <Inbox className="h-5 w-5 text-[#234B6E]" aria-hidden="true" />
                 </header>
 
                 {pendingLoans.length === 0 ? (
-                  <p className="rounded-md bg-[#FFF8F7] px-3 py-4 text-center text-xs text-[#544340]">
+                  <p className="rounded-md bg-[#FAF8F5] px-3 py-4 text-center text-xs text-[#5C534C]">
                     Không có yêu cầu đặt trước nào đang chờ duyệt.
                   </p>
                 ) : (
-                  <ul className="divide-y divide-[#DAC1BD]">
+                  <ul className="divide-y divide-[#E2D9CE]">
                     {pendingLoans.map((item) => (
                       <li
                         key={item.loan_id}
                         className="flex items-center justify-between gap-3 py-3"
                       >
                         <div className="min-w-0">
-                          <div className="truncate text-[15px] font-medium text-[#2E1417]">
+                          <div className="truncate text-[15px] font-medium text-[#1E1916]">
                             {item.book_title ?? item.book_id}
                           </div>
-                          <div className="font-mono truncate text-xs tabular-nums text-[#544340]">
+                          <div className="font-mono truncate text-xs tabular-nums text-[#5C534C]">
                             {item.member_id} · {item.loan_id}
                           </div>
                         </div>
@@ -629,7 +669,7 @@ export default function AdminDashboardPage() {
                           type="button"
                           disabled={busyLoanId === item.loan_id}
                           onClick={() => void handleQuickApprove(item.loan_id)}
-                          className="shrink-0 cursor-pointer rounded-md bg-[#FFF0F0] px-2.5 py-1 text-xs font-medium text-[#5C1D13] hover:bg-[#FFE9E9]"
+                          className="shrink-0 cursor-pointer rounded-md bg-[#F3EFE9] px-2.5 py-1 text-xs font-medium text-[#6E2419] hover:bg-[#EAE3D9]"
                         >
                           Giao sách
                         </button>
@@ -638,10 +678,10 @@ export default function AdminDashboardPage() {
                   </ul>
                 )}
 
-                <footer className="flex justify-end border-t border-[#DAC1BD] pt-3">
+                <footer className="flex justify-end border-t border-[#E2D9CE] pt-3">
                   <Link
                     href="/admin/loans"
-                    className="rounded-md px-3 py-1.5 text-sm font-medium text-[#37608F] hover:bg-[#FFF0F0]"
+                    className="rounded-md px-3 py-1.5 text-sm font-medium text-[#234B6E] hover:bg-[#F3EFE9]"
                   >
                     Xem toàn bộ ({stats.pending_loans})
                   </Link>
@@ -650,7 +690,7 @@ export default function AdminDashboardPage() {
             </div>
           </section>
 
-          {/* Recharts Analytics */}
+          {/* Dynamically Loaded Recharts Analytics */}
           <DashboardCharts
             dailyTrends={stats.daily_trends ?? []}
             categories={stats.categories ?? []}

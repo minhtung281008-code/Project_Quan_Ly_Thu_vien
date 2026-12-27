@@ -24,7 +24,7 @@ from app.config import FINE_PER_DAY, LOAN_DAYS, RENEW_DAYS, SESSION_COOKIE_NAME 
 from app.deps import create_session_token  # noqa: E402
 from app.routers.loans import router as loans_router  # noqa: E402
 from app.routers.stats import router as stats_router  # noqa: E402
-from init_db import init_database  # noqa: E402
+from init_db import SEED_BOOKS, init_database  # noqa: E402
 
 
 def _build_test_app() -> FastAPI:
@@ -49,6 +49,12 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
         os.environ["EXPORT_DIR"] = str(self.export_dir)
 
         init_database(self.db_path)
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute(
+                "INSERT INTO accounts (id, username, password_hash, full_name, role, member_id) "
+                "VALUES (5, 'docgia2', 'unused', 'Lê Thảo Vy', 'reader', 'DG002')"
+            )
+            conn.commit()
 
         self.librarian_cookie = {
             SESSION_COOKIE_NAME: create_session_token(
@@ -152,7 +158,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
             transport=self.transport, base_url="http://testserver"
         ) as anon:
             res_401 = await anon.post(
-                "/api/loans", json={"book_id": "B001", "member_id": "DG001"}
+                "/api/loans", json={"book_id": "PFP191", "member_id": "DG001"}
             )
             self.assertEqual(res_401.status_code, 401)
 
@@ -163,14 +169,14 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
             cookies=self.reader1_cookie,
         ) as reader:
             res_403 = await reader.post(
-                "/api/loans", json={"book_id": "B001", "member_id": "DG001"}
+                "/api/loans", json={"book_id": "PFP191", "member_id": "DG001"}
             )
             self.assertEqual(res_403.status_code, 403)
 
         # Librarian creates 3 direct loans (MAX_ACTIVE_LOANS = 3)
         today = date.today()
         expected_due = (today + timedelta(days=LOAN_DAYS)).isoformat()
-        before_avail = self._get_book_available("B001")
+        before_avail = self._get_book_available("PFP191")
 
         async with httpx.AsyncClient(
             transport=self.transport,
@@ -180,7 +186,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
             res1 = await client.post(
                 "/api/loans",
                 json={
-                    "book_id": "B001",
+                    "book_id": "PFP191",
                     "member_id": "DG001",
                     "borrow_date": today.isoformat(),
                 },
@@ -190,23 +196,26 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(loan1["status"], "active")
             self.assertEqual(loan1["display_status"], "active")
             self.assertEqual(loan1["due_date"], expected_due)
-            self.assertEqual(loan1["book_title"], "Lập trình Python căn bản")
+            self.assertEqual(
+                loan1["book_title"],
+                "Cơ sở lập trình với Python (Programming Fundamentals with Python)",
+            )
             self.assertEqual(loan1["member_name"], "Nguyễn Hoàng Nam")
-            self.assertEqual(self._get_book_available("B001"), before_avail - 1)
+            self.assertEqual(self._get_book_available("PFP191"), before_avail - 1)
 
             res2 = await client.post(
-                "/api/loans", json={"book_id": "B002", "member_id": "DG001"}
+                "/api/loans", json={"book_id": "CSD203", "member_id": "DG001"}
             )
             self.assertEqual(res2.status_code, 201)
 
             res3 = await client.post(
-                "/api/loans", json={"book_id": "B003", "member_id": "DG001"}
+                "/api/loans", json={"book_id": "DBI202", "member_id": "DG001"}
             )
             self.assertEqual(res3.status_code, 201)
 
             # 4th active loan for DG001 must be rejected
             res4 = await client.post(
-                "/api/loans", json={"book_id": "B004", "member_id": "DG001"}
+                "/api/loans", json={"book_id": "HCM202", "member_id": "DG001"}
             )
             self.assertEqual(res4.status_code, 400)
             self.assertIn("giới hạn", res4.json()["detail"].lower())
@@ -221,7 +230,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
         today = date.today()
         self._insert_loan_row(
             "L101",
-            "B002",
+            "CSD203",
             "DG001",
             today.isoformat(),
             (today + timedelta(days=LOAN_DAYS)).isoformat(),
@@ -229,56 +238,56 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
         )
         self._insert_loan_row(
             "L102",
-            "B003",
+            "DBI202",
             "DG002",
             today.isoformat(),
             (today + timedelta(days=LOAN_DAYS)).isoformat(),
             "pending",
         )
-        # Set B004 available = 0 and create a pending loan to verify out-of-stock block
+        # Set HCM202 available = 0 and create a pending loan to verify out-of-stock block
         conn = sqlite3.connect(self.db_path)
         try:
-            conn.execute("UPDATE books SET available = 0 WHERE book_id = 'B004'")
+            conn.execute("UPDATE books SET available = 0 WHERE book_id = 'HCM202'")
             conn.commit()
         finally:
             conn.close()
         self._insert_loan_row(
             "L103",
-            "B004",
+            "HCM202",
             "DG002",
             today.isoformat(),
             (today + timedelta(days=LOAN_DAYS)).isoformat(),
             "pending",
         )
 
-        b002_before = self._get_book_available("B002")
-        b003_before = self._get_book_available("B003")
+        b002_before = self._get_book_available("CSD203")
+        b003_before = self._get_book_available("DBI202")
 
         async with httpx.AsyncClient(
             transport=self.transport,
             base_url="http://testserver",
             cookies=self.librarian_cookie,
         ) as client:
-            # Approve L101 -> active, decrements B002 available
+            # Approve L101 -> active, decrements CSD203 available
             res_app = await client.post("/api/loans/L101/approve")
             self.assertEqual(res_app.status_code, 200)
             self.assertEqual(res_app.json()["status"], "active")
-            self.assertEqual(self._get_book_available("B002"), b002_before - 1)
+            self.assertEqual(self._get_book_available("CSD203"), b002_before - 1)
 
             # Approving already-active loan fails with 400
             res_app_again = await client.post("/api/loans/L101/approve")
             self.assertEqual(res_app_again.status_code, 400)
 
-            # Approve L103 fails because B004 is out of stock
+            # Approve L103 fails because HCM202 is out of stock
             res_oos = await client.post("/api/loans/L103/approve")
             self.assertEqual(res_oos.status_code, 400)
             self.assertIn("hết bản", res_oos.json()["detail"].lower())
 
-            # Reject L102 -> rejected, B003 inventory unchanged
+            # Reject L102 -> rejected, DBI202 inventory unchanged
             res_rej = await client.post("/api/loans/L102/reject")
             self.assertEqual(res_rej.status_code, 200)
             self.assertEqual(res_rej.json()["status"], "rejected")
-            self.assertEqual(self._get_book_available("B003"), b003_before)
+            self.assertEqual(self._get_book_available("DBI202"), b003_before)
 
             # Rejecting non-pending fails with 400
             res_rej_again = await client.post("/api/loans/L102/reject")
@@ -291,7 +300,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
 
         self._insert_loan_row(
             "L201",
-            "B001",
+            "PFP191",
             "DG001",
             (today - timedelta(days=9)).isoformat(),
             due_ok.isoformat(),
@@ -299,7 +308,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
         )
         self._insert_loan_row(
             "L202",
-            "B002",
+            "CSD203",
             "DG001",
             (today - timedelta(days=17)).isoformat(),
             due_past.isoformat(),
@@ -352,20 +361,20 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
 
         self._insert_loan_row(
             "L301",
-            "B001",
+            "PFP191",
             "DG001",
             borrow_past.isoformat(),
             due_past.isoformat(),
             "active",
         )
-        # Decrement B001 available to simulate borrowed copy
+        # Decrement PFP191 available to simulate borrowed copy
         conn = sqlite3.connect(self.db_path)
         try:
-            conn.execute("UPDATE books SET available = available - 1 WHERE book_id = 'B001'")
+            conn.execute("UPDATE books SET available = available - 1 WHERE book_id = 'PFP191'")
             conn.commit()
         finally:
             conn.close()
-        avail_before_return = self._get_book_available("B001")
+        avail_before_return = self._get_book_available("PFP191")
 
         async with httpx.AsyncClient(
             transport=self.transport,
@@ -396,7 +405,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(returned["display_status"], "returned")
             self.assertEqual(returned["return_date"], today.isoformat())
             self.assertEqual(returned["fine"], overdue_days * FINE_PER_DAY)
-            self.assertEqual(self._get_book_available("B001"), avail_before_return + 1)
+            self.assertEqual(self._get_book_available("PFP191"), avail_before_return + 1)
 
             # Returning already-returned loan fails with 400
             res_ret_again = await client.post("/api/loans/L301/return")
@@ -407,7 +416,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
         # 1 overdue active loan (3 days overdue -> 15000 estimated_fine)
         self._insert_loan_row(
             "L401",
-            "B001",
+            "PFP191",
             "DG001",
             (today - timedelta(days=17)).isoformat(),
             (today - timedelta(days=3)).isoformat(),
@@ -416,7 +425,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
         # 1 pending loan
         self._insert_loan_row(
             "L402",
-            "B002",
+            "CSD203",
             "DG002",
             today.isoformat(),
             (today + timedelta(days=14)).isoformat(),
@@ -425,7 +434,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
         # 1 returned loan with 10000 collected fine
         self._insert_loan_row(
             "L403",
-            "B003",
+            "DBI202",
             "DG001",
             (today - timedelta(days=20)).isoformat(),
             (today - timedelta(days=6)).isoformat(),
@@ -453,9 +462,13 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
             res_stats = await client.get("/api/stats")
             self.assertEqual(res_stats.status_code, 200)
             stats = res_stats.json()
-            self.assertEqual(stats["total_books"], 4)
-            self.assertEqual(stats["total_copies"], 18)
-            self.assertEqual(stats["available_copies"], 17)
+            expected_total_books = len(SEED_BOOKS)
+            expected_total_copies = sum(b[5] for b in SEED_BOOKS)
+            expected_available_copies = sum(b[6] for b in SEED_BOOKS)
+            expected_categories = len({b[3] for b in SEED_BOOKS})
+            self.assertEqual(stats["total_books"], expected_total_books)
+            self.assertEqual(stats["total_copies"], expected_total_copies)
+            self.assertEqual(stats["available_copies"], expected_available_copies)
             self.assertEqual(stats["total_members"], 2)
             self.assertEqual(stats["active_loans"], 1)
             self.assertEqual(stats["pending_loans"], 1)
@@ -463,7 +476,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(stats["collected_fine"], 10000)
             self.assertEqual(stats["estimated_fine"], 3 * FINE_PER_DAY)
             self.assertTrue(len(stats["daily_trends"]) >= 2)
-            self.assertEqual(len(stats["categories"]), 3)
+            self.assertEqual(len(stats["categories"]), expected_categories)
 
             # 2. CSV Export (UTF-8-BOM)
             res_csv = await client.get("/api/reports/export.csv")
@@ -477,20 +490,20 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
             loan_ids = {r["loan_id"] for r in parsed_rows}
             self.assertEqual(loan_ids, {"L401", "L402", "L403"})
 
-            # 3. Snapshot (.txt & .dat)
+            # 3. Snapshot (.txt & .dat) — returns relative filenames (no server path leak)
             res_snap = await client.post("/api/reports/snapshot")
             self.assertEqual(res_snap.status_code, 200)
             snap = res_snap.json()
-            books_file = Path(snap["books_file"])
-            loans_file = Path(snap["loans_file"])
+            self.assertEqual(snap["books_file"], "books.txt")
+            self.assertEqual(snap["loans_file"], "loans.dat")
+            books_file = self.export_dir / snap["books_file"]
+            loans_file = self.export_dir / snap["loans_file"]
             self.assertTrue(books_file.is_file())
             self.assertTrue(loans_file.is_file())
-            self.assertEqual(books_file.name, "books.txt")
-            self.assertEqual(loans_file.name, "loans.dat")
 
             books_content = books_file.read_text(encoding="utf-8")
-            self.assertIn("Lập trình Python căn bản", books_content)
-            self.assertIn("Clean Code", books_content)
+            self.assertIn("Cơ sở lập trình với Python", books_content)
+            self.assertIn("Nhập môn Hệ cơ sở dữ liệu", books_content)
 
             with loans_file.open("rb") as handle:
                 loans_data = pickle.load(handle)
@@ -508,11 +521,11 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
             base_url="http://testserver",
             cookies=self.librarian_cookie,
         ) as client:
-            b002_before = self._get_book_available("B002")
+            b002_before = self._get_book_available("CSD203")
             res_create = await client.post(
                 "/api/loans",
                 json={
-                    "book_id": "B002",
+                    "book_id": "CSD203",
                     "member_id": "DG001",
                     "borrow_date": borrow_day.isoformat(),
                 },
@@ -520,7 +533,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(res_create.status_code, 201)
             loan_id = res_create.json()["loan_id"]
             self.assertEqual(res_create.json()["due_date"], due_day.isoformat())
-            self.assertEqual(self._get_book_available("B002"), b002_before - 1)
+            self.assertEqual(self._get_book_available("CSD203"), b002_before - 1)
 
             # Reject return date earlier than borrow_date
             res_invalid = await client.post(
@@ -540,7 +553,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(data["status"], "returned")
             self.assertEqual(data["return_date"], today.isoformat())
             self.assertEqual(data["fine"], 0)
-            self.assertEqual(self._get_book_available("B002"), b002_before)
+            self.assertEqual(self._get_book_available("CSD203"), b002_before)
 
     async def test_overdue_email_reminders_single_and_bulk(self) -> None:
         today = date.today()
@@ -558,7 +571,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
         # L501: overdue 5 days, valid email (nam.nh@example.com)
         self._insert_loan_row(
             "L501",
-            "B001",
+            "PFP191",
             "DG001",
             (today - timedelta(days=19)).isoformat(),
             (today - timedelta(days=5)).isoformat(),
@@ -567,7 +580,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
         # L502: active but NOT overdue
         self._insert_loan_row(
             "L502",
-            "B002",
+            "CSD203",
             "DG002",
             today.isoformat(),
             (today + timedelta(days=14)).isoformat(),
@@ -576,7 +589,7 @@ class TestLoansAndReportsAPI(unittest.IsolatedAsyncioTestCase):
         # L503: overdue 2 days, phone-only contact (should fail single & skip in bulk)
         self._insert_loan_row(
             "L503",
-            "B003",
+            "DBI202",
             "DG003",
             (today - timedelta(days=16)).isoformat(),
             (today - timedelta(days=2)).isoformat(),

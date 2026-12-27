@@ -120,16 +120,16 @@ export default function MyLoansPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#FFF8F7]">
+    <div className="flex min-h-screen flex-col bg-[#FAF8F5]">
       <Navbar />
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-[#2E1417] sm:text-3xl">
+            <h1 className="font-headline text-3xl font-bold tracking-tight text-[#1E1916]">
               Phiếu mượn của tôi
             </h1>
-            <p className="mt-1 text-sm text-[#544340]">
+            <p className="mt-1 text-sm text-[#5C534C]">
               Theo dõi trạng thái yêu cầu đặt mượn, hạn trả, tiền phạt dự kiến và gia hạn
               trực tuyến.
             </p>
@@ -142,7 +142,7 @@ export default function MyLoansPage() {
         </div>
 
         {authLoading ? (
-          <div className="mt-8 h-48 animate-pulse rounded-2xl border border-[#DAC1BD] bg-white" />
+          <div className="mt-8 h-48 animate-pulse rounded-lg border border-[#E2D9CE] bg-white" />
         ) : !user ? (
           <div className="mt-8">
             <EmptyState
@@ -173,71 +173,71 @@ export default function MyLoansPage() {
           <>
             {/* Summary Strip */}
             <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-[#DAC1BD] bg-white p-5">
+              <div className="rounded-lg border border-[#E2D9CE] bg-white p-5">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#544340]">
+                  <p className="text-xs font-medium text-[#5C534C]">
                     Đang mượn
                   </p>
-                  <BookOpen className="h-4 w-4 text-[#5C1D13]" aria-hidden="true" />
+                  <BookOpen className="h-4 w-4 text-[#234B6E]" aria-hidden="true" />
                 </div>
-                <p className="mt-2 text-2xl font-extrabold text-[#2E1417]">
+                <p className="mt-2 font-headline text-2xl font-bold tabular-nums text-[#1E1916]">
                   {stats.active} / 3
                 </p>
-                <p className="mt-1 text-xs text-[#544340]">Giới hạn tối đa 3 phiếu mở</p>
+                <p className="mt-1 text-xs text-[#7A6F66]">Giới hạn tối đa 3 phiếu mở</p>
               </div>
 
-              <div className="rounded-2xl border border-[#DAC1BD] bg-white p-5">
+              <div className="rounded-lg border border-[#E2D9CE] bg-white p-5">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#544340]">
+                  <p className="text-xs font-medium text-[#5C534C]">
                     Chờ duyệt
                   </p>
-                  <Clock className="h-4 w-4 text-amber-600" aria-hidden="true" />
+                  <Clock className="h-4 w-4 text-[#8A5A10]" aria-hidden="true" />
                 </div>
-                <p className="mt-2 text-2xl font-extrabold text-[#2E1417]">
+                <p className="mt-2 font-headline text-2xl font-bold tabular-nums text-[#1E1916]">
                   {stats.pending}
                 </p>
-                <p className="mt-1 text-xs text-[#544340]">Đang chờ thủ thư xác nhận</p>
+                <p className="mt-1 text-xs text-[#7A6F66]">Đang chờ thủ thư xác nhận</p>
               </div>
 
-              <div className="rounded-2xl border border-[#DAC1BD] bg-white p-5">
+              <div className="rounded-lg border border-[#E2D9CE] bg-white p-5">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#544340]">
+                  <p className="text-xs font-medium text-[#5C534C]">
                     Phiếu quá hạn
                   </p>
-                  <AlertTriangle className="h-4 w-4 text-[#BA1A1A]" aria-hidden="true" />
+                  <AlertTriangle className="h-4 w-4 text-[#B42318]" aria-hidden="true" />
                 </div>
-                <p className="mt-2 text-2xl font-extrabold text-[#BA1A1A]">
+                <p className="mt-2 font-headline text-2xl font-bold tabular-nums text-[#B42318]">
                   {stats.overdue}
                 </p>
-                <p className="mt-1 text-xs text-[#544340]">Cần hoàn trả sớm tại quầy</p>
+                <p className="mt-1 text-xs text-[#7A6F66]">Cần hoàn trả sớm tại quầy</p>
               </div>
 
-              <div className="rounded-2xl border border-[#DAC1BD] bg-white p-5">
+              <div className="rounded-lg border border-[#E2D9CE] bg-white p-5">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#544340]">
+                  <p className="text-xs font-medium text-[#5C534C]">
                     Phạt dự kiến
                   </p>
-                  <CalendarClock className="h-4 w-4 text-[#5C1D13]" aria-hidden="true" />
+                  <CalendarClock className="h-4 w-4 text-[#6E2419]" aria-hidden="true" />
                 </div>
-                <p className="mt-2 text-2xl font-extrabold text-[#2E1417]">
+                <p className="mt-2 font-headline text-2xl font-bold tabular-nums text-[#1E1916]">
                   {formatVnd(stats.estimatedFine)}
                 </p>
-                <p className="mt-1 text-xs text-[#544340]">Tính 5.000đ / ngày trễ hạn</p>
+                <p className="mt-1 text-xs text-[#7A6F66]">Tính 5.000đ / ngày trễ hạn</p>
               </div>
             </div>
 
             {/* Filter Tabs */}
             <div className="mt-7 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-1.5 rounded-2xl bg-[#FFF0F0] p-1.5">
+              <div className="flex flex-wrap gap-1.5 rounded-md bg-[#F3EFE9] p-1">
                 {FILTER_TABS.map((tab) => (
                   <button
                     key={tab.key}
                     type="button"
                     onClick={() => setActiveTab(tab.key)}
-                    className={`min-h-[38px] cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-bold transition-all ${
+                    className={`min-h-[38px] cursor-pointer rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                       activeTab === tab.key
-                        ? "bg-white text-[#5C1D13] shadow-2xs"
-                        : "text-[#544340] hover:text-[#2E1417]"
+                        ? "bg-white text-[#6E2419] shadow-xs"
+                        : "text-[#5C534C] hover:text-[#1E1916]"
                     }`}
                   >
                     {tab.label}
@@ -262,7 +262,7 @@ export default function MyLoansPage() {
                   {Array.from({ length: 3 }).map((_, idx) => (
                     <div
                       key={idx}
-                      className="h-24 animate-pulse rounded-2xl border border-[#DAC1BD] bg-white"
+                      className="h-24 animate-pulse rounded-lg border border-[#E2D9CE] bg-white"
                     />
                   ))}
                 </div>
@@ -284,11 +284,11 @@ export default function MyLoansPage() {
                     return (
                       <article
                         key={loan.loan_id}
-                        className="flex flex-col justify-between gap-4 rounded-2xl border border-[#DAC1BD] bg-white p-5 shadow-2xs md:flex-row md:items-center"
+                        className="flex flex-col justify-between gap-4 rounded-lg border border-[#E2D9CE] bg-white p-5 md:flex-row md:items-center"
                       >
                         <div className="space-y-2">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="rounded-md bg-[#FFE9E9] px-2 py-0.5 font-mono text-xs font-bold text-[#2E1417]">
+                            <span className="rounded bg-[#EAE3D9] px-2 py-0.5 font-mono text-xs font-medium text-[#1E1916]">
                               {loan.loan_id}
                             </span>
                             {loan.status === "pending" ? (
@@ -314,21 +314,21 @@ export default function MyLoansPage() {
                             ) : null}
                           </div>
 
-                          <h2 className="text-base font-bold text-[#2E1417]">
+                          <h2 className="text-base font-bold text-[#1E1916]">
                             {loan.book_title ?? `Mã sách ${loan.book_id}`}{" "}
-                            <span className="text-xs font-medium text-[#544340]">
+                            <span className="text-xs font-medium text-[#5C534C]">
                               ({loan.book_id})
                             </span>
                           </h2>
 
-                          <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[#544340]">
+                          <div className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-[#5C534C]">
                             <span>Ngày mượn: {formatDateVn(loan.borrow_date)}</span>
                             <span>Hạn trả: {formatDateVn(loan.due_date)}</span>
                             {loan.return_date ? (
                               <span>Ngày trả: {formatDateVn(loan.return_date)}</span>
                             ) : null}
                             {fine > 0 ? (
-                              <span className="font-bold text-[#BA1A1A]">
+                              <span className="font-bold text-[#B42318]">
                                 {loan.status === "returned"
                                   ? `Tiền phạt: ${formatVnd(fine)}`
                                   : `Phạt dự kiến: ${formatVnd(fine)}`}
