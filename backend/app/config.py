@@ -121,6 +121,7 @@ LOAN_DAYS: int = _parse_int("LOAN_DAYS", 14)
 RENEW_DAYS: int = _parse_int("RENEW_DAYS", 7)
 MAX_ACTIVE_LOANS: int = _parse_int("MAX_ACTIVE_LOANS", 3)
 FINE_PER_DAY: int = _parse_int("FINE_PER_DAY", 5000)
+TRUSTED_PROXY_COUNT: int = max(0, _parse_int("TRUSTED_PROXY_COUNT", 1 if _IS_VERCEL else 0))
 
 
 def get_database_path() -> Path:

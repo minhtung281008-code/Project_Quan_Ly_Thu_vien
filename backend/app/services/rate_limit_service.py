@@ -36,6 +36,11 @@ def check_and_increment(
                 "SELECT count, window_start FROM auth_rate_limits WHERE bucket_key = ?",
                 (bucket_key,),
             ).fetchone()
+            prune_cutoff = now - max(window_seconds * 2, 86400)
+            conn.execute(
+                "DELETE FROM auth_rate_limits WHERE window_start <= ?",
+                (prune_cutoff,),
+            )
             if row is None or now - int(row["window_start"]) >= window_seconds:
                 conn.execute(
                     "INSERT INTO auth_rate_limits (bucket_key, count, window_start) "
@@ -108,6 +113,11 @@ def record_failure(
                 "SELECT count, window_start FROM auth_rate_limits WHERE bucket_key = ?",
                 (bucket_key,),
             ).fetchone()
+            prune_cutoff = now - max(window_seconds * 2, 86400)
+            conn.execute(
+                "DELETE FROM auth_rate_limits WHERE window_start <= ?",
+                (prune_cutoff,),
+            )
             if row is None or now - int(row["window_start"]) >= window_seconds:
                 conn.execute(
                     "INSERT INTO auth_rate_limits (bucket_key, count, window_start) "

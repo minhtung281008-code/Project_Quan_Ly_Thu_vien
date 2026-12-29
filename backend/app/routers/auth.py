@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
-from ..config import IS_PRODUCTION, JWT_EXPIRE_MINUTES, SESSION_COOKIE_NAME
+from ..config import IS_PRODUCTION, JWT_EXPIRE_MINUTES, SESSION_COOKIE_NAME, TRUSTED_PROXY_COUNT
 from ..deps import SessionUser, create_session_token, require_user
 from ..schemas.auth import (
     AuthMessageResponse,
@@ -27,6 +27,11 @@ _RATE_WINDOW_SECONDS = 900  # 15 minutes
 
 
 def _client_ip(request: Request) -> str:
+    if TRUSTED_PROXY_COUNT > 0:
+        xff = request.headers.get("x-forwarded-for", "")
+        parts = [p.strip() for p in xff.split(",") if p.strip()]
+        if len(parts) >= TRUSTED_PROXY_COUNT:
+            return parts[-TRUSTED_PROXY_COUNT]
     return request.client.host if request.client and request.client.host else "unknown"
 
 

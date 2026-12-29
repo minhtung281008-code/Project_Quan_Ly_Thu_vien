@@ -18,10 +18,10 @@ DB_PATH = Path(os.environ.get("DATABASE_PATH", str(BASE_DIR / "data" / "library.
 # 43 môn học thuộc ngành Khoa học dữ liệu ứng dụng — Đại học FPT
 SEED_BOOKS: list[tuple[str, str, str, str, int, int, int]] = [
     # Nền tảng CNTT & Lập trình (9)
-    ("CSI106", "Nhập môn Khoa học Máy tính (Introduction to Computer Science)", "ĐH FPT · Khoa CNTT", "Nền tảng CNTT & Lập trình", 2024, 8, 7),
-    ("PFP191", "Cơ sở lập trình với Python (Programming Fundamentals with Python)", "ĐH FPT · Bộ môn Khoa học Dữ liệu", "Nền tảng CNTT & Lập trình", 2024, 10, 9),
+    ("CSI106", "Nhập môn Khoa học Máy tính (Introduction to Computer Science)", "ĐH FPT · Khoa CNTT", "Nền tảng CNTT & Lập trình", 2024, 8, 8),
+    ("PFP191", "Cơ sở lập trình với Python (Programming Fundamentals with Python)", "ĐH FPT · Bộ môn Khoa học Dữ liệu", "Nền tảng CNTT & Lập trình", 2024, 10, 10),
     ("PRF192", "Cơ sở lập trình C (Programming Fundamentals)", "ĐH FPT · Khoa CNTT", "Nền tảng CNTT & Lập trình", 2023, 8, 8),
-    ("PRO192", "Lập trình hướng đối tượng (Object-Oriented Programming)", "ĐH FPT · Khoa CNTT", "Nền tảng CNTT & Lập trình", 2023, 8, 7),
+    ("PRO192", "Lập trình hướng đối tượng (Object-Oriented Programming)", "ĐH FPT · Khoa CNTT", "Nền tảng CNTT & Lập trình", 2023, 8, 8),
     ("CEA201", "Tổ chức và Kiến trúc máy tính (Computer Organization & Architecture)", "ĐH FPT · Khoa CNTT", "Nền tảng CNTT & Lập trình", 2023, 6, 6),
     ("OSG202", "Hệ điều hành (Operating Systems)", "ĐH FPT · Khoa CNTT", "Nền tảng CNTT & Lập trình", 2023, 6, 6),
     ("NWC204", "Mạng máy tính (Computer Networking)", "ĐH FPT · Khoa CNTT", "Nền tảng CNTT & Lập trình", 2023, 6, 6),
@@ -30,13 +30,13 @@ SEED_BOOKS: list[tuple[str, str, str, str, int, int, int]] = [
     # Toán học & Thống kê Dữ liệu (6)
     ("MAE101", "Toán cho Kỹ sư (Mathematics for Engineering)", "ĐH FPT · Bộ môn Toán", "Toán học & Thống kê Dữ liệu", 2023, 8, 8),
     ("MAD101", "Toán rời rạc (Discrete Mathematics)", "ĐH FPT · Bộ môn Toán", "Toán học & Thống kê Dữ liệu", 2023, 8, 8),
-    ("MAS291", "Xác suất và Thống kê (Statistics and Probability)", "ĐH FPT · Bộ môn Toán", "Toán học & Thống kê Dữ liệu", 2024, 9, 8),
+    ("MAS291", "Xác suất và Thống kê (Statistics and Probability)", "ĐH FPT · Bộ môn Toán", "Toán học & Thống kê Dữ liệu", 2024, 9, 9),
     ("MAI391", "Toán học cho Trí tuệ nhân tạo (Mathematics for Machine Learning)", "ĐH FPT · Bộ môn Toán", "Toán học & Thống kê Dữ liệu", 2024, 7, 7),
     ("STA301", "Thống kê ứng dụng cho Khoa học dữ liệu (Applied Statistics)", "ĐH FPT · Bộ môn Khoa học Dữ liệu", "Toán học & Thống kê Dữ liệu", 2024, 6, 6),
     ("OPT301", "Tối ưu hóa cho Khoa học dữ liệu (Optimization for Data Science)", "ĐH FPT · Bộ môn Toán", "Toán học & Thống kê Dữ liệu", 2025, 5, 5),
     # Cơ sở dữ liệu & Kỹ thuật dữ liệu (8)
     ("DBI202", "Nhập môn Hệ cơ sở dữ liệu (Introduction to Databases)", "ĐH FPT · Bộ môn Khoa học Dữ liệu", "Cơ sở dữ liệu & Kỹ thuật dữ liệu", 2024, 9, 9),
-    ("ADY201m", "Khoa học dữ liệu với Python và SQL (AI, DS with Python & SQL)", "ĐH FPT · Bộ môn Khoa học Dữ liệu", "Cơ sở dữ liệu & Kỹ thuật dữ liệu", 2025, 10, 9),
+    ("ADY201m", "Khoa học dữ liệu với Python và SQL (AI, DS with Python & SQL)", "ĐH FPT · Bộ môn Khoa học Dữ liệu", "Cơ sở dữ liệu & Kỹ thuật dữ liệu", 2025, 10, 10),
     ("PDS301m", "Lập trình Python cho Khoa học dữ liệu ứng dụng (Python for ADS)", "ĐH FPT · Bộ môn Khoa học Dữ liệu", "Cơ sở dữ liệu & Kỹ thuật dữ liệu", 2025, 8, 8),
     ("DWP301c", "Thu thập và Tiền xử lý dữ liệu (Data Wrangling & Preprocessing)", "ĐH FPT · Bộ môn Khoa học Dữ liệu", "Cơ sở dữ liệu & Kỹ thuật dữ liệu", 2024, 7, 7),
     ("DAV301", "Trực quan hóa dữ liệu và Phân tích khám phá (Data Visualization & EDA)", "ĐH FPT · Bộ môn Khoa học Dữ liệu", "Cơ sở dữ liệu & Kỹ thuật dữ liệu", 2024, 7, 7),
@@ -44,7 +44,7 @@ SEED_BOOKS: list[tuple[str, str, str, str, int, int, int]] = [
     ("BDM301", "Quản trị và Xử lý Dữ liệu lớn (Big Data Management & Processing)", "ĐH FPT · Bộ môn Khoa học Dữ liệu", "Cơ sở dữ liệu & Kỹ thuật dữ liệu", 2025, 6, 6),
     ("DPE301", "Kỹ thuật đường ống dữ liệu và Đám mây (Data Pipeline & Cloud)", "ĐH FPT · Bộ môn Khoa học Dữ liệu", "Cơ sở dữ liệu & Kỹ thuật dữ liệu", 2025, 6, 6),
     # Học máy, Học sâu & Trí tuệ nhân tạo (9)
-    ("AIL303m", "Học máy (Machine Learning)", "ĐH FPT · Bộ môn AI", "Học máy, Học sâu & Trí tuệ nhân tạo", 2025, 9, 8),
+    ("AIL303m", "Học máy (Machine Learning)", "ĐH FPT · Bộ môn AI", "Học máy, Học sâu & Trí tuệ nhân tạo", 2025, 9, 9),
     ("DPL302m", "Học sâu (Deep Learning)", "ĐH FPT · Bộ môn AI", "Học máy, Học sâu & Trí tuệ nhân tạo", 2025, 8, 8),
     ("DMN301", "Khai phá dữ liệu (Data Mining)", "ĐH FPT · Bộ môn Khoa học Dữ liệu", "Học máy, Học sâu & Trí tuệ nhân tạo", 2024, 7, 7),
     ("NLP301c", "Xử lý ngôn ngữ tự nhiên (Natural Language Processing)", "ĐH FPT · Bộ môn AI", "Học máy, Học sâu & Trí tuệ nhân tạo", 2025, 6, 6),

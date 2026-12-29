@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   Edit3,
   History,
@@ -44,12 +45,21 @@ const INITIAL_FORM: MemberFormState = {
   contact: "",
 };
 
-export default function AdminMembersPage() {
+function AdminMembersContent() {
   const toast = useToast();
+  const searchParams = useSearchParams();
+  const initialQuery = searchParams.get("q") ?? "";
 
   const [members, setMembers] = useState<MemberRecord[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
-  const [searchText, setSearchText] = useState<string>("");
+  const [searchText, setSearchText] = useState<string>(initialQuery);
+
+  useEffect(() => {
+    const qParam = searchParams.get("q");
+    if (qParam !== null) {
+      setSearchText(qParam);
+    }
+  }, [searchParams]);
 
   // Form Modal
   const [formOpen, setFormOpen] = useState<boolean>(false);
@@ -504,5 +514,20 @@ export default function AdminMembersPage() {
         )}
       </Drawer>
     </div>
+  );
+}
+
+export default function AdminMembersPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <div className="h-12 w-64 animate-pulse rounded-md bg-[#EAE3D9]" />
+          <div className="h-64 animate-pulse rounded-lg border border-[#E2D9CE] bg-white" />
+        </div>
+      }
+    >
+      <AdminMembersContent />
+    </Suspense>
   );
 }

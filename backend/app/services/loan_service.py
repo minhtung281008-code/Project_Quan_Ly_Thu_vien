@@ -194,49 +194,61 @@ def create_direct_loan(
     d_date = b_date + timedelta(days=LOAN_DAYS)
 
     with get_connection(db_path) as conn:
-        book = conn.execute(
-            "SELECT book_id, available, is_deleted FROM books WHERE book_id = ?",
-            (clean_book_id,),
-        ).fetchone()
-        if book is None:
-            raise LookupError(f"Không tìm thấy sách '{clean_book_id}'.")
-        if int(book["is_deleted"]) != 0:
-            raise ValueError(f"Sách '{clean_book_id}' đã bị xóa, không thể cho mượn.")
-        if int(book["available"]) <= 0:
-            raise ValueError(f"Sách '{clean_book_id}' hiện đã hết bản khả dụng.")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            book = conn.execute(
+                "SELECT book_id, available, is_deleted FROM books WHERE vn_lower(book_id) = vn_lower(?)",
+                (clean_book_id,),
+            ).fetchone()
+            if book is None:
+                raise LookupError(f"Không tìm thấy sách '{clean_book_id}'.")
+            canonical_book_id = str(book["book_id"])
+            if int(book["is_deleted"]) != 0:
+                raise ValueError(f"Sách '{canonical_book_id}' đã bị xóa, không thể cho mượn.")
+            if int(book["available"]) <= 0:
+                raise ValueError(f"Sách '{canonical_book_id}' hiện đã hết bản khả dụng.")
 
-        member = conn.execute(
-            "SELECT member_id, is_deleted FROM members WHERE member_id = ?",
-            (clean_member_id,),
-        ).fetchone()
-        if member is None:
-            raise LookupError(f"Không tìm thấy bạn đọc '{clean_member_id}'.")
-        if int(member["is_deleted"]) != 0:
-            raise ValueError(f"Bạn đọc '{clean_member_id}' đã bị xóa, không thể mượn sách.")
+            member = conn.execute(
+                "SELECT member_id, is_deleted FROM members WHERE vn_lower(member_id) = vn_lower(?)",
+                (clean_member_id,),
+            ).fetchone()
+            if member is None:
+                raise LookupError(f"Không tìm thấy bạn đọc '{clean_member_id}'.")
+            canonical_member_id = str(member["member_id"])
+            if int(member["is_deleted"]) != 0:
+                raise ValueError(f"Bạn đọc '{canonical_member_id}' đã bị xóa, không thể mượn sách.")
 
-        active_row = conn.execute(
-            "SELECT COUNT(*) AS cnt FROM loans WHERE member_id = ? AND status = 'active'",
-            (clean_member_id,),
-        ).fetchone()
-        active_count = int(active_row["cnt"]) if active_row is not None else 0
-        if active_count >= MAX_ACTIVE_LOANS:
-            raise ValueError(
-                f"Bạn đọc '{clean_member_id}' đã đạt giới hạn tối đa "
-                f"{MAX_ACTIVE_LOANS} phiếu đang mượn."
+            active_row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM loans WHERE member_id = ? AND status = 'active'",
+                (canonical_member_id,),
+            ).fetchone()
+            active_count = int(active_row["cnt"]) if active_row is not None else 0
+            if active_count >= MAX_ACTIVE_LOANS:
+                raise ValueError(
+                    f"Bạn đọc '{canonical_member_id}' đã đạt giới hạn tối đa "
+                    f"{MAX_ACTIVE_LOANS} phiếu đang mượn."
+                )
+
+            cursor = conn.execute(
+                "UPDATE books SET available = available - 1 "
+                "WHERE book_id = ? AND is_deleted = 0 AND available > 0",
+                (canonical_book_id,),
             )
+            if cursor.rowcount != 1:
+                raise ValueError(f"Sách '{canonical_book_id}' hiện đã hết bản khả dụng.")
 
-        loan_id = _generate_loan_id(conn)
-        conn.execute(
-            "INSERT INTO loans "
-            "(loan_id, book_id, member_id, borrow_date, due_date, return_date, renew_count, fine, status) "
-            "VALUES (?, ?, ?, ?, ?, NULL, 0, 0, 'active')",
-            (loan_id, clean_book_id, clean_member_id, b_date.isoformat(), d_date.isoformat()),
-        )
-        conn.execute(
-            "UPDATE books SET available = available - 1 WHERE book_id = ?",
-            (clean_book_id,),
-        )
-        conn.commit()
+            loan_id = _generate_loan_id(conn)
+            conn.execute(
+                "INSERT INTO loans "
+                "(loan_id, book_id, member_id, borrow_date, due_date, return_date, renew_count, fine, status) "
+                "VALUES (?, ?, ?, ?, ?, NULL, 0, 0, 'active')",
+                (loan_id, canonical_book_id, canonical_member_id, b_date.isoformat(), d_date.isoformat()),
+            )
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
         return _fetch_enriched_loan(conn, loan_id, ref_date=b_date)
 
 
@@ -252,57 +264,72 @@ def approve_loan(
     due_date = ref_date + timedelta(days=LOAN_DAYS)
 
     with get_connection(db_path) as conn:
-        loan = conn.execute(
-            "SELECT loan_id, book_id, member_id, status FROM loans WHERE loan_id = ?",
-            (clean_loan_id,),
-        ).fetchone()
-        if loan is None:
-            raise LookupError(f"Không tìm thấy phiếu mượn '{clean_loan_id}'.")
-        if str(loan["status"]) != "pending":
-            raise ValueError(
-                f"Chỉ có thể duyệt phiếu đang chờ duyệt (trạng thái hiện tại: '{loan['status']}')."
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            loan = conn.execute(
+                "SELECT loan_id, book_id, member_id, status FROM loans WHERE vn_lower(loan_id) = vn_lower(?)",
+                (clean_loan_id,),
+            ).fetchone()
+            if loan is None:
+                raise LookupError(f"Không tìm thấy phiếu mượn '{clean_loan_id}'.")
+            canonical_loan_id = str(loan["loan_id"])
+            if str(loan["status"]) != "pending":
+                raise ValueError(
+                    f"Chỉ có thể duyệt phiếu đang chờ duyệt (trạng thái hiện tại: '{loan['status']}')."
+                )
+
+            book_id = str(loan["book_id"])
+            member_id = str(loan["member_id"])
+
+            book = conn.execute(
+                "SELECT available, is_deleted FROM books WHERE book_id = ?",
+                (book_id,),
+            ).fetchone()
+            if book is None or int(book["is_deleted"]) != 0:
+                raise ValueError(f"Sách '{book_id}' không còn tồn tại hoặc đã bị xóa.")
+            if int(book["available"]) <= 0:
+                raise ValueError(f"Sách '{book_id}' đã hết bản khả dụng, không thể duyệt.")
+
+            member = conn.execute(
+                "SELECT is_deleted FROM members WHERE member_id = ?",
+                (member_id,),
+            ).fetchone()
+            if member is None or int(member["is_deleted"]) != 0:
+                raise ValueError(f"Bạn đọc '{member_id}' không còn hoạt động.")
+
+            active_row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM loans WHERE member_id = ? AND status = 'active'",
+                (member_id,),
+            ).fetchone()
+            active_count = int(active_row["cnt"]) if active_row is not None else 0
+            if active_count >= MAX_ACTIVE_LOANS:
+                raise ValueError(
+                    f"Bạn đọc '{member_id}' đã đạt giới hạn tối đa "
+                    f"{MAX_ACTIVE_LOANS} phiếu đang mượn."
+                )
+
+            loan_cursor = conn.execute(
+                "UPDATE loans SET status = 'active', borrow_date = ?, due_date = ? "
+                "WHERE loan_id = ? AND status = 'pending'",
+                (ref_date.isoformat(), due_date.isoformat(), canonical_loan_id),
             )
+            if loan_cursor.rowcount != 1:
+                raise ValueError("Phiếu mượn không còn ở trạng thái chờ duyệt.")
 
-        book_id = str(loan["book_id"])
-        member_id = str(loan["member_id"])
-
-        book = conn.execute(
-            "SELECT available, is_deleted FROM books WHERE book_id = ?",
-            (book_id,),
-        ).fetchone()
-        if book is None or int(book["is_deleted"]) != 0:
-            raise ValueError(f"Sách '{book_id}' không còn tồn tại hoặc đã bị xóa.")
-        if int(book["available"]) <= 0:
-            raise ValueError(f"Sách '{book_id}' đã hết bản khả dụng, không thể duyệt.")
-
-        member = conn.execute(
-            "SELECT is_deleted FROM members WHERE member_id = ?",
-            (member_id,),
-        ).fetchone()
-        if member is None or int(member["is_deleted"]) != 0:
-            raise ValueError(f"Bạn đọc '{member_id}' không còn hoạt động.")
-
-        active_row = conn.execute(
-            "SELECT COUNT(*) AS cnt FROM loans WHERE member_id = ? AND status = 'active'",
-            (member_id,),
-        ).fetchone()
-        active_count = int(active_row["cnt"]) if active_row is not None else 0
-        if active_count >= MAX_ACTIVE_LOANS:
-            raise ValueError(
-                f"Bạn đọc '{member_id}' đã đạt giới hạn tối đa "
-                f"{MAX_ACTIVE_LOANS} phiếu đang mượn."
+            book_cursor = conn.execute(
+                "UPDATE books SET available = available - 1 "
+                "WHERE book_id = ? AND is_deleted = 0 AND available > 0",
+                (book_id,),
             )
+            if book_cursor.rowcount != 1:
+                raise ValueError(f"Sách '{book_id}' đã hết bản khả dụng, không thể duyệt.")
 
-        conn.execute(
-            "UPDATE loans SET status = 'active', borrow_date = ?, due_date = ? WHERE loan_id = ?",
-            (ref_date.isoformat(), due_date.isoformat(), clean_loan_id),
-        )
-        conn.execute(
-            "UPDATE books SET available = available - 1 WHERE book_id = ?",
-            (book_id,),
-        )
-        conn.commit()
-        return _fetch_enriched_loan(conn, clean_loan_id, ref_date=ref_date)
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
+        return _fetch_enriched_loan(conn, canonical_loan_id, ref_date=ref_date)
 
 
 def reject_loan(
@@ -314,23 +341,32 @@ def reject_loan(
     clean_loan_id = loan_id.strip()
 
     with get_connection(db_path) as conn:
-        loan = conn.execute(
-            "SELECT loan_id, status FROM loans WHERE loan_id = ?",
-            (clean_loan_id,),
-        ).fetchone()
-        if loan is None:
-            raise LookupError(f"Không tìm thấy phiếu mượn '{clean_loan_id}'.")
-        if str(loan["status"]) != "pending":
-            raise ValueError(
-                f"Chỉ có thể từ chối phiếu đang chờ duyệt (trạng thái hiện tại: '{loan['status']}')."
-            )
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            loan = conn.execute(
+                "SELECT loan_id, status FROM loans WHERE vn_lower(loan_id) = vn_lower(?)",
+                (clean_loan_id,),
+            ).fetchone()
+            if loan is None:
+                raise LookupError(f"Không tìm thấy phiếu mượn '{clean_loan_id}'.")
+            canonical_loan_id = str(loan["loan_id"])
+            if str(loan["status"]) != "pending":
+                raise ValueError(
+                    f"Chỉ có thể từ chối phiếu đang chờ duyệt (trạng thái hiện tại: '{loan['status']}')."
+                )
 
-        conn.execute(
-            "UPDATE loans SET status = 'rejected' WHERE loan_id = ?",
-            (clean_loan_id,),
-        )
-        conn.commit()
-        return _fetch_enriched_loan(conn, clean_loan_id)
+            cursor = conn.execute(
+                "UPDATE loans SET status = 'rejected' WHERE loan_id = ? AND status = 'pending'",
+                (canonical_loan_id,),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError("Phiếu mượn không còn ở trạng thái chờ duyệt.")
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
+        return _fetch_enriched_loan(conn, canonical_loan_id)
 
 
 def renew_loan(
@@ -402,33 +438,43 @@ def return_loan(
     r_date = _parse_iso_date(return_date) if return_date is not None else date.today()
 
     with get_connection(db_path) as conn:
-        loan = conn.execute(
-            "SELECT loan_id, book_id, borrow_date, due_date, status FROM loans WHERE loan_id = ?",
-            (clean_loan_id,),
-        ).fetchone()
-        if loan is None:
-            raise LookupError(f"Không tìm thấy phiếu mượn '{clean_loan_id}'.")
-        if str(loan["status"]) != "active":
-            raise ValueError("Chỉ có thể chấm dứt hạn / trả sách cho phiếu đang ở trạng thái đang mượn.")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            loan = conn.execute(
+                "SELECT loan_id, book_id, borrow_date, due_date, status FROM loans WHERE vn_lower(loan_id) = vn_lower(?)",
+                (clean_loan_id,),
+            ).fetchone()
+            if loan is None:
+                raise LookupError(f"Không tìm thấy phiếu mượn '{clean_loan_id}'.")
+            canonical_loan_id = str(loan["loan_id"])
+            if str(loan["status"]) != "active":
+                raise ValueError("Chỉ có thể chấm dứt hạn / trả sách cho phiếu đang ở trạng thái đang mượn.")
 
-        b_date = _parse_iso_date(str(loan["borrow_date"]))
-        if r_date < b_date:
-            raise ValueError("Ngày trả không thể nhỏ hơn ngày mượn.")
+            b_date = _parse_iso_date(str(loan["borrow_date"]))
+            if r_date < b_date:
+                raise ValueError("Ngày trả không thể nhỏ hơn ngày mượn.")
 
-        due = _parse_iso_date(str(loan["due_date"]))
-        overdue_days = max(0, (r_date - due).days)
-        fine = overdue_days * FINE_PER_DAY
+            due = _parse_iso_date(str(loan["due_date"]))
+            overdue_days = max(0, (r_date - due).days)
+            fine = overdue_days * FINE_PER_DAY
 
-        conn.execute(
-            "UPDATE loans SET status = 'returned', return_date = ?, fine = ? WHERE loan_id = ?",
-            (r_date.isoformat(), fine, clean_loan_id),
-        )
-        conn.execute(
-            "UPDATE books SET available = MIN(total, available + 1) WHERE book_id = ?",
-            (str(loan["book_id"]),),
-        )
-        conn.commit()
-        return _fetch_enriched_loan(conn, clean_loan_id, ref_date=r_date)
+            cursor = conn.execute(
+                "UPDATE loans SET status = 'returned', return_date = ?, fine = ? "
+                "WHERE loan_id = ? AND status = 'active'",
+                (r_date.isoformat(), fine, canonical_loan_id),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError("Phiếu mượn không còn ở trạng thái đang mượn.")
+            conn.execute(
+                "UPDATE books SET available = MIN(total, available + 1) WHERE book_id = ?",
+                (str(loan["book_id"]),),
+            )
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
+        return _fetch_enriched_loan(conn, canonical_loan_id, ref_date=r_date)
 
 
 def _send_single_overdue_reminder(

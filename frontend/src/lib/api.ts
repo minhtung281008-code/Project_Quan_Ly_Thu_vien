@@ -1,3 +1,4 @@
+import { getLocalTodayIso } from "@/lib/format";
 import type {
   AuthUser,
   BookCreatePayload,
@@ -345,7 +346,7 @@ export async function downloadExportCsv(): Promise<void> {
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = objectUrl;
-  link.download = `libraflow-report-${new Date().toISOString().slice(0, 10)}.csv`;
+  link.download = `libraflow-report-${getLocalTodayIso()}.csv`;
   document.body.appendChild(link);
   link.click();
   link.remove();

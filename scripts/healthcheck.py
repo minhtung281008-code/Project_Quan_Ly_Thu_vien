@@ -33,7 +33,15 @@ def check_db() -> bool:
                 "SELECT name FROM sqlite_master WHERE type='table'"
             ).fetchall()
         }
-        required = {"accounts", "books", "members", "loans", "email_otps"}
+        required = {
+            "accounts",
+            "email_otps",
+            "otp_rate_limits",
+            "auth_rate_limits",
+            "books",
+            "members",
+            "loans",
+        }
         missing = required - tables
         if missing:
             print(f"[FAIL] Thiếu bảng trong DB: {sorted(missing)}")

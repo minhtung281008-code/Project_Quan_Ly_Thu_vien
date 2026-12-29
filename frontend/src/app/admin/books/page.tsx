@@ -463,7 +463,7 @@ function AdminBooksContent() {
                 disabled={Boolean(editingBook)}
                 value={form.book_id}
                 onChange={(e) => setForm((prev) => ({ ...prev, book_id: e.target.value }))}
-                placeholder="VD: B005"
+                placeholder="VD: ADS301"
                 className="mt-1.5 min-h-[42px] w-full rounded-md border border-[#E2D9CE] bg-white px-3.5 text-sm text-[#1E1916] placeholder:text-[#7A6F66] disabled:bg-[#EAE3D9] disabled:text-[#5C534C] focus:border-[#6E2419] focus:outline-none"
               />
             </div>
@@ -591,6 +591,7 @@ function AdminBooksContent() {
         open={simulatorOpen}
         onClose={() => setSimulatorOpen(false)}
         book={simulatorBook}
+        books={books}
       />
     </div>
   );

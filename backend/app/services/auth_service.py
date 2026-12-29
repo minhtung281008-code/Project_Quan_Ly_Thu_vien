@@ -121,24 +121,34 @@ def register_reader(
     password_hash = hash_password(password)
 
     with get_connection(db_path) as conn:
-        existing = conn.execute(
-            "SELECT id FROM accounts WHERE LOWER(username) = LOWER(?)",
-            (username,),
-        ).fetchone()
-        if existing is not None:
-            raise ValueError(f"Tên đăng nhập '{username}' đã tồn tại.")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            existing = conn.execute(
+                "SELECT id FROM accounts WHERE LOWER(username) = LOWER(?)",
+                (username,),
+            ).fetchone()
+            if existing is not None:
+                raise ValueError(f"Tên đăng nhập '{username}' đã tồn tại.")
 
-        member_id = _generate_next_member_id(conn)
-        conn.execute(
-            "INSERT INTO members (member_id, name, contact, is_deleted) VALUES (?, ?, ?, 0)",
-            (member_id, full_name, contact),
-        )
-        cursor = conn.execute(
-            "INSERT INTO accounts (username, password_hash, full_name, role, member_id) "
-            "VALUES (?, ?, ?, 'reader', ?)",
-            (username, password_hash, full_name, member_id),
-        )
-        conn.commit()
+            member_id = _generate_next_member_id(conn)
+            conn.execute(
+                "INSERT INTO members (member_id, name, contact, is_deleted) VALUES (?, ?, ?, 0)",
+                (member_id, full_name, contact),
+            )
+            cursor = conn.execute(
+                "INSERT INTO accounts (username, password_hash, full_name, role, member_id) "
+                "VALUES (?, ?, ?, 'reader', ?)",
+                (username, password_hash, full_name, member_id),
+            )
+            conn.commit()
+        except sqlite3.IntegrityError as exc:
+            if conn.in_transaction:
+                conn.rollback()
+            raise ValueError(f"Tên đăng nhập '{username}' đã tồn tại.") from exc
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
 
         account_id = cursor.lastrowid
         row = conn.execute(

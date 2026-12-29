@@ -155,62 +155,70 @@ def update_book(
     """Update an existing non-deleted book and preserve inventory invariants."""
     normalized_id = book_id.strip()
     with get_connection(db_path) as conn:
-        existing = conn.execute(
-            "SELECT book_id, title, author, category, year, total, available, is_deleted "
-            "FROM books WHERE vn_lower(book_id) = vn_lower(?)",
-            (normalized_id,),
-        ).fetchone()
-        if existing is None:
-            raise LookupError(f"Không tìm thấy sách với mã '{normalized_id}'.")
-        canonical_id = str(existing["book_id"])
-        if bool(existing["is_deleted"]):
-            raise ValueError("Không thể cập nhật sách đang nằm trong thùng rác. Hãy khôi phục trước.")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            existing = conn.execute(
+                "SELECT book_id, title, author, category, year, total, available, is_deleted "
+                "FROM books WHERE vn_lower(book_id) = vn_lower(?)",
+                (normalized_id,),
+            ).fetchone()
+            if existing is None:
+                raise LookupError(f"Không tìm thấy sách với mã '{normalized_id}'.")
+            canonical_id = str(existing["book_id"])
+            if bool(existing["is_deleted"]):
+                raise ValueError("Không thể cập nhật sách đang nằm trong thùng rác. Hãy khôi phục trước.")
 
-        new_title = payload.title.strip() if payload.title is not None else str(existing["title"])
-        new_author = payload.author.strip() if payload.author is not None else str(existing["author"])
-        new_category = payload.category.strip() if payload.category is not None else str(existing["category"])
-        if not new_title or not new_author or not new_category:
-            raise ValueError("Tiêu đề, tác giả và thể loại không được để trống.")
+            new_title = payload.title.strip() if payload.title is not None else str(existing["title"])
+            new_author = payload.author.strip() if payload.author is not None else str(existing["author"])
+            new_category = payload.category.strip() if payload.category is not None else str(existing["category"])
+            if not new_title or not new_author or not new_category:
+                raise ValueError("Tiêu đề, tác giả và thể loại không được để trống.")
 
-        new_year = payload.year if payload.year is not None else int(existing["year"])
-        old_total = int(existing["total"])
-        old_available = int(existing["available"])
-        active_row = conn.execute(
-            "SELECT COUNT(*) AS cnt FROM loans WHERE book_id = ? AND status = 'active'",
-            (canonical_id,),
-        ).fetchone()
-        active_loans = int(active_row["cnt"]) if active_row is not None else 0
-        borrowed_count = max(active_loans, old_total - old_available)
+            new_year = payload.year if payload.year is not None else int(existing["year"])
+            old_total = int(existing["total"])
+            old_available = int(existing["available"])
+            active_row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM loans WHERE book_id = ? AND status = 'active'",
+                (canonical_id,),
+            ).fetchone()
+            active_loans = int(active_row["cnt"]) if active_row is not None else 0
+            borrowed_count = max(active_loans, old_total - old_available)
 
-        new_total = payload.total if payload.total is not None else old_total
-        if payload.available is not None:
-            new_available = payload.available
-        elif payload.total is not None:
-            new_available = new_total - borrowed_count
-        else:
-            new_available = old_available
+            new_total = payload.total if payload.total is not None else old_total
+            if payload.available is not None:
+                new_available = payload.available
+            elif payload.total is not None:
+                new_available = new_total - borrowed_count
+            else:
+                new_available = old_available
 
-        if new_total < active_loans:
-            raise ValueError(
-                f"Tổng số bản mới ({new_total}) nhỏ hơn số bản đang được mượn ({active_loans})."
+            if new_total < active_loans:
+                raise ValueError(
+                    f"Tổng số bản mới ({new_total}) nhỏ hơn số bản đang được mượn ({active_loans})."
+                )
+            if new_available < 0:
+                raise ValueError(
+                    f"Tổng số bản mới ({new_total}) nhỏ hơn số bản đang được mượn ({borrowed_count})."
+                )
+            if new_available > new_total:
+                raise ValueError("Số bản khả dụng không được lớn hơn tổng số bản.")
+            if new_total - new_available < active_loans:
+                raise ValueError(
+                    f"Số bản khả dụng mới ({new_available}) không hợp lệ vì đang có {active_loans} phiếu mượn hoạt động."
+                )
+
+            cursor = conn.execute(
+                "UPDATE books SET title = ?, author = ?, category = ?, year = ?, total = ?, available = ? "
+                "WHERE book_id = ? AND is_deleted = 0",
+                (new_title, new_author, new_category, new_year, new_total, new_available, canonical_id),
             )
-        if new_available < 0:
-            raise ValueError(
-                f"Tổng số bản mới ({new_total}) nhỏ hơn số bản đang được mượn ({borrowed_count})."
-            )
-        if new_available > new_total:
-            raise ValueError("Số bản khả dụng không được lớn hơn tổng số bản.")
-        if new_total - new_available < active_loans:
-            raise ValueError(
-                f"Số bản khả dụng mới ({new_available}) không hợp lệ vì đang có {active_loans} phiếu mượn hoạt động."
-            )
-
-        conn.execute(
-            "UPDATE books SET title = ?, author = ?, category = ?, year = ?, total = ?, available = ? "
-            "WHERE book_id = ?",
-            (new_title, new_author, new_category, new_year, new_total, new_available, canonical_id),
-        )
-        conn.commit()
+            if cursor.rowcount != 1:
+                raise ValueError("Không thể cập nhật sách đang nằm trong thùng rác. Hãy khôi phục trước.")
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
 
         row = conn.execute(
             "SELECT book_id, title, author, category, year, total, available, is_deleted "
@@ -226,30 +234,38 @@ def soft_delete_book(book_id: str, *, db_path: Path | None = None) -> BookOut:
     """Soft-delete a book unless it has any active loans."""
     normalized_id = book_id.strip()
     with get_connection(db_path) as conn:
-        existing = conn.execute(
-            "SELECT book_id, is_deleted FROM books WHERE vn_lower(book_id) = vn_lower(?)",
-            (normalized_id,),
-        ).fetchone()
-        if existing is None:
-            raise LookupError(f"Không tìm thấy sách với mã '{normalized_id}'.")
-        canonical_id = str(existing["book_id"])
-        if bool(existing["is_deleted"]):
-            raise ValueError(f"Sách '{canonical_id}' đã nằm trong thùng rác.")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            existing = conn.execute(
+                "SELECT book_id, is_deleted FROM books WHERE vn_lower(book_id) = vn_lower(?)",
+                (normalized_id,),
+            ).fetchone()
+            if existing is None:
+                raise LookupError(f"Không tìm thấy sách với mã '{normalized_id}'.")
+            canonical_id = str(existing["book_id"])
+            if bool(existing["is_deleted"]):
+                raise ValueError(f"Sách '{canonical_id}' đã nằm trong thùng rác.")
 
-        active_loans = conn.execute(
-            "SELECT COUNT(*) AS cnt FROM loans WHERE book_id = ? AND status = 'active'",
-            (canonical_id,),
-        ).fetchone()
-        if active_loans is not None and int(active_loans["cnt"]) > 0:
-            raise ValueError(
-                f"Không thể xóa sách '{canonical_id}' vì đang có phiếu mượn hoạt động."
+            active_loans = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM loans WHERE book_id = ? AND status = 'active'",
+                (canonical_id,),
+            ).fetchone()
+            if active_loans is not None and int(active_loans["cnt"]) > 0:
+                raise ValueError(
+                    f"Không thể xóa sách '{canonical_id}' vì đang có phiếu mượn hoạt động."
+                )
+
+            cursor = conn.execute(
+                "UPDATE books SET is_deleted = 1 WHERE book_id = ? AND is_deleted = 0",
+                (canonical_id,),
             )
-
-        conn.execute(
-            "UPDATE books SET is_deleted = 1 WHERE book_id = ?",
-            (canonical_id,),
-        )
-        conn.commit()
+            if cursor.rowcount != 1:
+                raise ValueError(f"Sách '{canonical_id}' đã nằm trong thùng rác.")
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
 
         row = conn.execute(
             "SELECT book_id, title, author, category, year, total, available, is_deleted "

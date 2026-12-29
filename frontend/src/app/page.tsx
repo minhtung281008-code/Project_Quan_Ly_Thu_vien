@@ -590,6 +590,7 @@ export default function ReaderPortalPage() {
         open={simulatorOpen}
         onClose={() => setSimulatorOpen(false)}
         book={simulatorBook}
+        books={books}
       />
     </div>
   );

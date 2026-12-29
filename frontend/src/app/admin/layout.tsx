@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, Plus, Search, ShieldAlert } from "lucide-react";
+import { getStats } from "@/lib/api";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { AdminSidebar } from "@/components/layout/AdminSidebar";
 import { Button } from "@/components/ui/Button";
@@ -15,7 +16,38 @@ export default function AdminLayout({
 }) {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [quickSearch, setQuickSearch] = useState("");
+  const [alertCount, setAlertCount] = useState(0);
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, []);
+
+  useEffect(() => {
+    if (!user || user.role !== "librarian") return;
+    let cancelled = false;
+    void getStats()
+      .then((stats) => {
+        if (!cancelled) {
+          setAlertCount((stats.pending_loans || 0) + (stats.overdue_loans || 0));
+        }
+      })
+      .catch(() => {
+        // Keep badge hidden if stats fetch fails
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   if (loading) {
     return (
@@ -64,7 +96,15 @@ export default function AdminLayout({
   const handleGlobalSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const q = quickSearch.trim();
-    router.push(q ? `/admin/books?q=${encodeURIComponent(q)}` : "/admin/books");
+    if (!q) {
+      router.push("/admin/books");
+      return;
+    }
+    if (/^DG\d*$/i.test(q)) {
+      router.push(`/admin/members?q=${encodeURIComponent(q)}`);
+      return;
+    }
+    router.push(`/admin/books?q=${encodeURIComponent(q)}`);
   };
 
   return (
@@ -83,26 +123,33 @@ export default function AdminLayout({
               aria-hidden="true"
             />
             <input
+              ref={searchInputRef}
               type="search"
               value={quickSearch}
               onChange={(e) => setQuickSearch(e.target.value)}
               aria-label="Tìm tên sách, mã sách hoặc mã độc giả"
-              placeholder="Tìm tên sách, mã sách hoặc mã thẻ độc giả..."
+              placeholder="Tìm tên sách, mã sách (VD: AIL303m) hoặc mã thẻ (VD: DG001)..."
               className="w-full border-0 bg-transparent py-2.5 pl-2.5 pr-12 text-sm text-[#1E1916] placeholder:text-[#7A6F66] focus:outline-none"
             />
             <span className="font-mono absolute right-2.5 rounded px-1.5 py-0.5 text-xs text-[#7A6F66]">
-              ⌘K
+              Ctrl+K
             </span>
           </form>
 
           <div className="flex items-center gap-2.5">
             <Link
               href="/admin/loans"
-              aria-label="Xem phiếu cần xử lý"
+              aria-label={
+                alertCount > 0
+                  ? `Có ${alertCount} phiếu chờ duyệt hoặc quá hạn`
+                  : "Xem phiếu mượn"
+              }
               className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#E2D9CE] bg-white text-[#1E1916] transition-colors hover:bg-[#F3EFE9]"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#6E2419]" />
+              {alertCount > 0 ? (
+                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#6E2419]" />
+              ) : null}
             </Link>
             <Link href="/admin/loans">
               <Button variant="primary" icon={<Plus className="h-4 w-4" />}>

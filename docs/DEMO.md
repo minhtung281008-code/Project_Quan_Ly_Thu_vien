@@ -3,7 +3,7 @@
 Tài liệu này hướng dẫn khởi chạy hệ thống **Thư Viện Số** (Backend FastAPI + SQLite, Frontend Next.js + Tailwind CSS theo thiết kế Stitch) và **kịch bản thuyết trình 5 phút** chia rõ từng chặng cho nhóm 3 thành viên (**Tùng**, **Khiêm**, **Minh**).
 
 - **Bản trực tuyến (Production Vercel)**: https://project-quan-ly-thu-vien.vercel.app
-- **Trang hỗ trợ thuyết trình tích hợp (có đồng hồ 5:00 & checklist mở nhanh)**: https://project-quan-ly-thu-vien.vercel.app/demo
+- **Trang hỗ trợ thuyết trình tích hợp (chỉ dành cho Thủ thư `librarian`, có đồng hồ 5:00 & checklist mở nhanh)**: https://project-quan-ly-thu-vien.vercel.app/demo
 
 ---
 
@@ -57,7 +57,7 @@ python -m unittest discover -s backend/tests -v
 |---|---|---|---|
 | **0:00 – 0:45** | **Tùng** *(BE Core & Sách)* | `/` | Giới thiệu kiến trúc Next.js + FastAPI + SQLite. Thao tác tìm kiếm theo tên/tác giả, lọc thể loại, lọc *Còn sách* và sắp xếp theo năm xuất bản. |
 | **0:45 – 1:35** | **Khiêm** *(BE Auth & Độc giả)* | `/login`, `/`, `/my-loans` | Giới thiệu Đăng ký Bạn đọc 2 bước có **xác thực OTP 6 số qua Gmail** & Đăng nhập bằng **Gmail hoặc OTP**. Đăng nhập `docgia1` → bấm **Đặt mượn** 1 đầu sách → kiểm tra phiếu ở `/my-loans`. |
-| **1:35 – 2:30** | **Tùng** *(BE Core & Sách)* | `/admin/books`, `/admin/trash` | Đăng nhập `admin` → Thêm sách mới (thử trùng mã `B001` để thấy chặn lỗi `400`). Xóa mềm 1 sách chưa có phiếu → vào **Thùng rác** → **Khôi phục**. Thử xóa sách đang có phiếu `active` để minh họa cơ chế bảo vệ toàn vẹn dữ liệu. |
+| **1:35 – 2:30** | **Tùng** *(BE Core & Sách)* | `/admin/books`, `/admin/trash` | Đăng nhập `admin` → Thêm sách mới (thử trùng mã `PFP191` để thấy chặn lỗi `400`). Xóa mềm 1 sách chưa có phiếu → vào **Thùng rác** → **Khôi phục**. Thử xóa sách đang có phiếu `active` để minh họa cơ chế bảo vệ toàn vẹn dữ liệu. |
 | **2:30 – 3:15** | **Khiêm** *(BE Auth & Độc giả)* | `/admin/members` | Quản lý hồ sơ Độc giả (thêm/sửa/xóa mềm/khôi phục), bấm mở ngăn kéo **Lịch sử mượn trả** của từng độc giả. |
 | **3:15 – 4:15** | **Minh** *(BE Mượn/Trả & Báo cáo)* | `/admin/loans` | **Duyệt** phiếu đang chờ của `docgia1` → bấm **Gia hạn (+7 ngày)**. Bấm **Chấm dứt / Trả sớm** (chọn ngày trả trước hạn → hệ thống báo *Trả sớm X ngày · 0 đ phạt*, đóng phiếu và hoàn `+1` bản vào kho ngay). Tạo 1 phiếu có ngày mượn lùi 20 ngày → bấm **Trả sách** để minh họa tính phạt quá hạn `5.000 đ/ngày`. |
 | **4:15 – 5:00** | **Minh** *(BE Mượn/Trả & Báo cáo)* | `/admin` | Trình bày 4 thẻ KPI, bảng lưu hành gần đây, danh sách quá hạn & chờ nhận, biểu đồ **Recharts**, rồi bấm **Xuất báo cáo ngày (CSV)** và **Snapshot `.txt`/`.dat`**. |

@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Compass, ExternalLink, MapPin, X } from "lucide-react";
+import { getBooks } from "@/lib/api";
 import {
   getShelfLocation,
+  isSimulatorNodeId,
   LIBRARY_3D_ZONES,
   type SimulatorNodeId,
 } from "@/lib/shelfMap";
@@ -14,6 +16,19 @@ interface Library3DModalProps {
   onClose: () => void;
   initialNode?: SimulatorNodeId;
   book?: BookRecord | null;
+  books?: BookRecord[];
+}
+
+function toSafeBookPayload(list: BookRecord[]) {
+  return list.slice(0, 200).map((b) => ({
+    book_id: b.book_id,
+    title: b.title,
+    author: b.author,
+    category: b.category,
+    year: b.year,
+    total: b.total,
+    available: b.available,
+  }));
 }
 
 export function Library3DModal({
@@ -21,6 +36,7 @@ export function Library3DModal({
   onClose,
   initialNode,
   book,
+  books,
 }: Library3DModalProps) {
   const bookShelf = book ? getShelfLocation(book.category) : null;
   const resolvedInitial: SimulatorNodeId =
@@ -28,12 +44,101 @@ export function Library3DModal({
 
   const [activeNode, setActiveNode] =
     useState<SimulatorNodeId>(resolvedInitial);
+  const [iframeSrc, setIframeSrc] = useState<string>(
+    `/simulator-3d.html?embed=1&node=${encodeURIComponent(resolvedInitial)}`
+  );
+  const [fallbackBooks, setFallbackBooks] = useState<BookRecord[] | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const simReadyRef = useRef<boolean>(false);
+  const prevOpenRef = useRef<boolean>(false);
 
+  const liveBooks = books && books.length > 0 ? books : fallbackBooks;
+
+  const postToSim = useCallback((payload: Record<string, unknown>) => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    // sandbox="allow-scripts allow-pointer-lock" yields opaque origin "null";
+    // only public non-sensitive catalog/navigation messages are sent.
+    win.postMessage(payload, "*");
+  }, []);
+
+  // Capture initial URL once per open transition (prevents WebGL iframe remount on zone switch)
   useEffect(() => {
-    if (open) {
-      setActiveNode(initialNode ?? bookShelf?.nodeId ?? "sanh-chinh");
+    if (open && !prevOpenRef.current) {
+      const target = initialNode ?? bookShelf?.nodeId ?? "sanh-chinh";
+      simReadyRef.current = false;
+      setActiveNode(target);
+      setIframeSrc(
+        `/simulator-3d.html?embed=1&node=${encodeURIComponent(target)}`
+      );
     }
+    prevOpenRef.current = open;
   }, [open, initialNode, bookShelf?.nodeId]);
+
+  // Lazy-fetch live catalog if parent did not pass books
+  useEffect(() => {
+    if (!open || (books && books.length > 0)) return;
+    let cancelled = false;
+    void getBooks({ deleted: false })
+      .then((list) => {
+        if (!cancelled) setFallbackBooks(list);
+      })
+      .catch(() => {
+        // Simulator keeps its embedded 43-subject snapshot if API is unreachable
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, books]);
+
+  // Sync updated catalog into running iframe
+  useEffect(() => {
+    if (!open || !simReadyRef.current || !liveBooks || liveBooks.length === 0) {
+      return;
+    }
+    postToSim({
+      type: "LIBRAFLOW_SYNC_BOOKS",
+      books: toSafeBookPayload(liveBooks),
+    });
+  }, [open, liveBooks, postToSim]);
+
+  // Handle inbound postMessage events strictly from our iframe contentWindow
+  useEffect(() => {
+    if (!open) return;
+    const handleMessage = (e: MessageEvent) => {
+      if (e.source !== iframeRef.current?.contentWindow) return;
+      if (!e.data || typeof e.data !== "object") return;
+      const msg = e.data as { type?: unknown; nodeId?: unknown };
+
+      if (msg.type === "LIBRAFLOW_SIM_READY") {
+        simReadyRef.current = true;
+        if (liveBooks && liveBooks.length > 0) {
+          postToSim({
+            type: "LIBRAFLOW_SYNC_BOOKS",
+            books: toSafeBookPayload(liveBooks),
+          });
+        }
+        if (book) {
+          postToSim({
+            type: "LIBRAFLOW_FOCUS_BOOK",
+            bookId: book.book_id,
+            goToShelf: false,
+          });
+        }
+      } else if (
+        msg.type === "LIBRAFLOW_NODE_CHANGED" &&
+        typeof msg.nodeId === "string" &&
+        isSimulatorNodeId(msg.nodeId)
+      ) {
+        setActiveNode(msg.nodeId);
+      } else if (msg.type === "LIBRAFLOW_REQUEST_CLOSE") {
+        onClose();
+      }
+    };
+
+    window.addEventListener("message", handleMessage);
+    return () => window.removeEventListener("message", handleMessage);
+  }, [open, liveBooks, book, onClose, postToSim]);
 
   useEffect(() => {
     if (!open) return;
@@ -50,6 +155,11 @@ export function Library3DModal({
       window.removeEventListener("keydown", handleKey);
     };
   }, [open, onClose]);
+
+  const handleZoneClick = (nodeId: SimulatorNodeId) => {
+    setActiveNode(nodeId);
+    postToSim({ type: "LIBRAFLOW_GO_TO_NODE", nodeId });
+  };
 
   if (!open) return null;
 
@@ -110,7 +220,7 @@ export function Library3DModal({
                   <button
                     key={zone.nodeId}
                     type="button"
-                    onClick={() => setActiveNode(zone.nodeId)}
+                    onClick={() => handleZoneClick(zone.nodeId)}
                     className={`cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                       isActive
                         ? "bg-[#6E2419] text-white"
@@ -144,11 +254,11 @@ export function Library3DModal({
           </div>
         </div>
 
-        {/* Embedded 3D Viewport */}
+        {/* Embedded 3D Viewport (persistent iframe, switched via postMessage) */}
         <div className="relative h-[72vh] min-h-[460px] w-full bg-[#16181c]">
           <iframe
-            key={activeNode}
-            src={`/simulator-3d.html?node=${encodeURIComponent(activeNode)}`}
+            ref={iframeRef}
+            src={iframeSrc}
             title="Mô phỏng 3D Thư viện FPT HCMC"
             sandbox="allow-scripts allow-pointer-lock"
             className="h-full w-full border-0"

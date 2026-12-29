@@ -20,6 +20,7 @@ import {
   getBooks,
   getLoans,
   getMembers,
+  getStats,
   rejectLoan,
   renewLoan,
   returnLoan,
@@ -31,7 +32,9 @@ import {
   computeOverdueDays,
   formatDateVn,
   formatVnd,
+  getLocalTodayIso,
   isLoanOverdue,
+  parseLocalDate,
 } from "@/lib/format";
 import type {
   BookRecord,
@@ -58,6 +61,7 @@ export default function AdminLoansPage() {
 
   const [statusFilter, setStatusFilter] = useState<LoanFilterStatus>("all");
   const [loans, setLoans] = useState<LoanRecord[]>([]);
+  const [totalOverdueCount, setTotalOverdueCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [busyLoanId, setBusyLoanId] = useState<string | null>(null);
 
@@ -67,17 +71,13 @@ export default function AdminLoansPage() {
   const [activeMembers, setActiveMembers] = useState<MemberRecord[]>([]);
   const [selectedBookId, setSelectedBookId] = useState<string>("");
   const [selectedMemberId, setSelectedMemberId] = useState<string>("");
-  const [borrowDate, setBorrowDate] = useState<string>(() =>
-    new Date().toISOString().slice(0, 10)
-  );
+  const [borrowDate, setBorrowDate] = useState<string>(() => getLocalTodayIso());
   const [creating, setCreating] = useState<boolean>(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
   // Early Termination / Return Modal
   const [returnTarget, setReturnTarget] = useState<LoanRecord | null>(null);
-  const [returnDate, setReturnDate] = useState<string>(() =>
-    new Date().toISOString().slice(0, 10)
-  );
+  const [returnDate, setReturnDate] = useState<string>(() => getLocalTodayIso());
   const [returning, setReturning] = useState<boolean>(false);
   const [returnError, setReturnError] = useState<string | null>(null);
 
@@ -90,8 +90,16 @@ export default function AdminLoansPage() {
   const loadLoans = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await getLoans(statusFilter);
+      const [data, statsData] = await Promise.all([
+        getLoans(statusFilter),
+        getStats().catch(() => null),
+      ]);
       setLoans(data);
+      if (statsData) {
+        setTotalOverdueCount(statsData.overdue_loans);
+      } else {
+        setTotalOverdueCount(data.filter((l) => isLoanOverdue(l)).length);
+      }
     } catch (err) {
       const msg =
         err instanceof ApiError
@@ -109,7 +117,7 @@ export default function AdminLoansPage() {
 
   const openDirectBorrowModal = async () => {
     setCreateError(null);
-    setBorrowDate(new Date().toISOString().slice(0, 10));
+    setBorrowDate(getLocalTodayIso());
     setCreateOpen(true);
     try {
       const [booksData, membersData] = await Promise.all([
@@ -162,7 +170,7 @@ export default function AdminLoansPage() {
   const openReturnModal = (loan: LoanRecord) => {
     setReturnError(null);
     setReturnTarget(loan);
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = getLocalTodayIso();
     setReturnDate(todayIso < loan.borrow_date ? loan.borrow_date : todayIso);
   };
 
@@ -208,12 +216,12 @@ export default function AdminLoansPage() {
     }
   };
 
-  const overdueCount = loans.filter((l) => isLoanOverdue(l)).length;
+  const overdueCount = totalOverdueCount;
 
   const computeReturnPreview = (loan: LoanRecord, rDateIso: string) => {
-    const dueMs = new Date(`${loan.due_date}T00:00:00`).getTime();
-    const retMs = new Date(`${rDateIso}T00:00:00`).getTime();
-    const diffDays = Math.round((retMs - dueMs) / 86_400_000);
+    const dueDt = parseLocalDate(loan.due_date);
+    const retDt = parseLocalDate(rDateIso);
+    const diffDays = dueDt && retDt ? Math.round((retDt.getTime() - dueDt.getTime()) / 86_400_000) : 0;
     if (diffDays < 0) {
       return { kind: "early" as const, days: Math.abs(diffDays), fine: 0 };
     }

@@ -19,6 +19,7 @@ Base URL mặc định: `http://127.0.0.1:8000` (Swagger UI: `/docs`).
 | Method | Endpoint | Quyền | Mô tả |
 |---|---|---|---|
 | `GET` | `/api/books` | Public / Logged in | Tìm kiếm (`q`), lọc (`category`, `only_available`), sắp xếp (`sort_by`, `order`), `deleted=false/true` |
+| `GET` | `/api/books/{book_id}` | Public / Logged in | Lấy chi tiết 1 đầu sách theo `book_id` |
 | `POST` | `/api/books` | `librarian` | Thêm sách mới (chặn trùng `book_id`) |
 | `PUT` | `/api/books/{book_id}` | `librarian` | Cập nhật thông tin sách |
 | `DELETE` | `/api/books/{book_id}` | `librarian` | Xóa mềm (chặn nếu đang có phiếu `active`) |
@@ -45,6 +46,8 @@ Base URL mặc định: `http://127.0.0.1:8000` (Swagger UI: `/docs`).
 | `POST` | `/api/loans/{loan_id}/reject` | `librarian` | Từ chối yêu cầu đặt mượn (`pending` -> `rejected`) |
 | `POST` | `/api/loans/{loan_id}/renew` | `librarian` / `reader` | Gia hạn thêm 7 ngày (tối đa 1 lần, khi chưa quá hạn) |
 | `POST` | `/api/loans/{loan_id}/return` | `librarian` | Trả sách & tự động tính phạt (`5.000đ/ngày` quá hạn) |
+| `POST` | `/api/loans/{loan_id}/remind` | `librarian` | Gửi email nhắc trả sách cho 1 phiếu đang mượn quá hạn |
+| `POST` | `/api/loans/remind-overdue` | `librarian` | Gửi email nhắc trả sách hàng loạt cho tất cả phiếu quá hạn |
 | `GET` | `/api/stats` | `librarian` | KPI tổng quan + dữ liệu biểu đồ theo ngày/thể loại |
 | `GET` | `/api/reports/export.csv` | `librarian` | Tải file báo cáo CSV |
 | `POST` | `/api/reports/snapshot` | `librarian` | Xuất đồng bộ `data/books.txt` & `data/loans.dat` |

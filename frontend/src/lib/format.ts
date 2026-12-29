@@ -2,6 +2,34 @@ import type { LoanRecord } from "@/types/library";
 
 export const FINE_PER_DAY_VND = 5000;
 
+export function getLocalTodayIso(date: Date = new Date()): string {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+export function parseLocalDate(dateStr: string): Date | null {
+  const trimmed = dateStr.trim();
+  const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (dateOnlyMatch) {
+    const year = Number(dateOnlyMatch[1]);
+    const month = Number(dateOnlyMatch[2]);
+    const day = Number(dateOnlyMatch[3]);
+    const dt = new Date(year, month - 1, day);
+    if (
+      dt.getFullYear() === year &&
+      dt.getMonth() === month - 1 &&
+      dt.getDate() === day
+    ) {
+      return dt;
+    }
+    return null;
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
 export function formatVnd(amount: number): string {
   const safeAmount = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
   return `${new Intl.NumberFormat("vi-VN").format(safeAmount)}đ`;
@@ -9,8 +37,8 @@ export function formatVnd(amount: number): string {
 
 export function formatDateVn(dateStr: string | null | undefined): string {
   if (!dateStr) return "—";
-  const parsed = new Date(dateStr);
-  if (Number.isNaN(parsed.getTime())) {
+  const parsed = parseLocalDate(dateStr);
+  if (!parsed) {
     return dateStr;
   }
   const dd = String(parsed.getDate()).padStart(2, "0");
@@ -26,8 +54,8 @@ export function computeOverdueDays(loan: LoanRecord): number {
   if (loan.status !== "active") {
     return 0;
   }
-  const due = new Date(loan.due_date);
-  if (Number.isNaN(due.getTime())) {
+  const due = parseLocalDate(loan.due_date);
+  if (!due) {
     return 0;
   }
   const today = new Date();

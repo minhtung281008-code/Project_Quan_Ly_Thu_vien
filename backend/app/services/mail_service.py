@@ -56,10 +56,14 @@ def _send_email(
     password = os.environ["SMTP_PASSWORD"].strip().replace(" ", "")
     sender = os.environ.get("SMTP_FROM", "").strip() or user
 
+    clean_subject = " ".join(subject.replace("\r", " ").replace("\n", " ").split())
+    if "\r" in to_email or "\n" in to_email:
+        raise ValueError("Địa chỉ email người nhận không hợp lệ.")
+
     message = EmailMessage()
-    message["Subject"] = subject
+    message["Subject"] = clean_subject
     message["From"] = f"Thư Viện Số <{sender}>"
-    message["To"] = to_email
+    message["To"] = to_email.strip()
     message.set_content(text_body)
     if html_body:
         message.add_alternative(html_body, subtype="html")

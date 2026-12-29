@@ -2,13 +2,10 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mô phỏng 3D Simulator — Thư Viện FPT HCMC (Sống động)</title>
-  <!-- Tailwind CSS & Google Fonts -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS compiled locally (zero external CDN dependency) -->
+  <link rel="stylesheet" href="/vendor/simulator-3d.css" />
   <!-- Three.js r128 -->
   <script src="/vendor/three.min.js"></script>
   <style>
@@ -101,7 +98,7 @@
       </span>
       <span class="text-white/25">·</span>
       <span class="inline-flex items-center gap-1 font-medium text-emerald-300" title="Số lượt mượn/trả sách trong phiên">
-        <span id="stat-books">14</span> lượt sách
+        <span id="stat-books">0</span> lượt sách
       </span>
     </div>
 
@@ -144,7 +141,7 @@
     </div>
 
     <!-- Bảng điều khiển Simulator thu gọn được -->
-    <div id="sim-panel" class="w-60 rounded-2xl border border-white/15 bg-[#1b1918]/88 p-3 text-[11px] text-[#f0e9df] shadow-2xl backdrop-blur-md">
+    <div id="sim-panel" class="hidden w-60 rounded-2xl border border-white/15 bg-[#1b1918]/88 p-3 text-[11px] text-[#f0e9df] shadow-2xl backdrop-blur-md">
       <div class="mb-2 flex items-center justify-between">
         <span class="font-semibold uppercase tracking-wider text-[#e87a35]">Điều khiển Simulator</span>
         <button id="btn-sim-pause" type="button"
@@ -255,7 +252,7 @@
     <div class="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto rounded-2xl border border-[#f5a064]/40 bg-[#c96223]/95 p-1.5 text-white shadow-2xl backdrop-blur-md">
       <div id="node-buttons" class="flex items-center gap-1"></div>
 
-      <span class="mx-1 h-5 w-px shrink-0 bg-white/30"></span>
+      <span id="node-buttons-sep" class="mx-1 h-5 w-px shrink-0 bg-white/30"></span>
 
       <button id="btn-walk" type="button" title="Bật/tắt chế độ tự do đi lại WASD"
         class="shrink-0 cursor-pointer rounded-xl border border-white/25 bg-black/20 px-2.5 py-1.5 text-[11px] font-semibold transition-colors hover:bg-black/35">
@@ -324,13 +321,20 @@
     let showLabels = true;
     let showBubbles = true;
     let simClockMinutes = 9 * 60 + 30;
-    let booksProcessedCount = 14;
+    let booksProcessedCount = 0;
     let selectedAgent = null;
     let followingAgent = null;
     let selectionRing = null;
     let hoverRing = null;
-    let simPanelOpen = true;
+    let simPanelOpen = false;
     let librarianCartObj = null;
+    const isEmbedMode = new URLSearchParams(window.location.search).get('embed') === '1';
+    let cachedArrowTex = null;
+    let activeDragPointerId = null;
+    let rafId = null;
+    let isPageHidden = false;
+    let murmurTimers = [];
+    const _chairPosVec = new THREE.Vector3();
 
     // Trạng thái điều khiển góc nhìn 360° & chuyển động mượt
     let currentNodeId = 'sanh-chinh';
@@ -1634,8 +1638,16 @@
         addSign(String(104 + n), '#4a3426', 0.5, 0.26, -8.71, 6.1, z, Math.PI / 2);
       });
 
-      [['000–300 · Tin học, Xã hội', 1.2], ['500–600 · Khoa học, Kỹ thuật', 3.7], ['700–900 · Văn học, Sử địa', 6.2]]
-        .forEach(([t, x]) => addSign(t, '#5c3f2c', 2.1, 0.26, x, 2.3, 9.38, Math.PI));
+      [
+        ['NỀN TẢNG CNTT · KỆ A', 1.2],
+        ['TOÁN & THỐNG KÊ · KỆ B', 3.7],
+        ['CSDL & KỸ THUẬT DL · KỆ C', 6.2],
+      ].forEach(([t, x]) => addSign(t, '#5c3f2c', 2.15, 0.26, x, 2.3, 9.38, Math.PI));
+
+      // Biển hiệu các kệ đồng bộ với 43 môn Khoa học dữ liệu ứng dụng (ĐH FPT)
+      addSign('KỸ NĂNG & LÝ LUẬN · KỆ D', '#2e5c3e', 2.35, 0.26, 4.3, 2.3, -9.38, 0);
+      addSign('HỌC MÁY & AI · TẦNG 1', '#1f5a73', 2.2, 0.28, -8.71, 6.52, -1.6, Math.PI / 2);
+      addSign('DỰ ÁN & KHỞI NGHIỆP · TẦNG 2', '#7a3b22', 2.45, 0.28, -7.35, 10.22, 7.6, Math.PI / 2);
 
       addSign('LỐI THOÁT  EXIT ➜', '#15803d', 1.3, 0.3, 9.4, 2.8, 9.38, Math.PI);
       [[5.05, 1.0, -6.8], [10.5, 0.3, 9.25]].forEach(([x, y, z]) => {
@@ -2968,7 +2980,7 @@
           'Cô Lan hỗ trợ các bạn rất nhiệt tình.',
           'Lên Tầng 2 kiểm tra đèn & điều hòa nào.',
           'Chào các em, học tập hiệu quả nhé!',
-          'Kệ DDC sắp xếp chuẩn rồi đấy Minh.',
+          'Sáu khu kệ Khoa học dữ liệu sắp xếp chuẩn rồi đấy Minh.',
           'Giữ yên lặng tại khu tự học nha các em!',
         ],
         waypoints: [
@@ -3088,20 +3100,20 @@
         speed: 0.92,
         activity: 'Đẩy xe xếp sách lên kệ Nam',
         quotes: [
-          'Xếp lô sách Kỹ thuật 500–600 trước!',
-          'Kệ Văn học vừa về 15 cuốn mới tinh.',
+          'Xếp lô sách Toán & Thống kê trước!',
+          'Khu Học máy & AI vừa về 15 giáo trình mới.',
           'Nhắc nhẹ các bạn bỏ rác đúng nơi nhé.',
           'Đi lấy thêm sách ở quầy FPT Edu thôi!',
         ],
         waypoints: [
-          { x: 1.2, y: 0, z: 8.0, floor: 'G', wait: 4.2, act: 'Xếp sách kệ 000–300' },
-          { x: 3.7, y: 0, z: 8.0, floor: 'G', wait: 4.2, act: 'Xếp sách kệ 500–600' },
-          { x: 6.2, y: 0, z: 8.0, floor: 'G', wait: 3.8, act: 'Xếp sách kệ 700–900' },
+          { x: 1.2, y: 0, z: 8.0, floor: 'G', wait: 4.2, act: 'Xếp sách Kệ A · Nền tảng CNTT' },
+          { x: 3.7, y: 0, z: 8.0, floor: 'G', wait: 4.2, act: 'Xếp sách Kệ B · Toán & Thống kê' },
+          { x: 6.2, y: 0, z: 8.0, floor: 'G', wait: 3.8, act: 'Xếp sách Kệ C · CSDL & Kỹ thuật DL' },
           { x: 3.7, y: 0, z: 8.0, floor: 'G', wait: 0.5, act: 'Quay lại đầu kệ Nam' },
           { x: 0.0, y: 0, z: 8.0, floor: 'G', wait: 0.4, act: 'Vòng qua lối thoáng phía Tây bàn xanh' },
           { x: 0.0, y: 0, z: 1.2, floor: 'G', wait: 0.6, act: 'Đẩy xe qua lối giữa sảnh chính' },
           { x: 2.2, y: 0, z: -3.2, floor: 'G', wait: 0.5, act: 'Hướng về kệ sách tường Bắc' },
-          { x: 4.3, y: 0, z: -7.5, floor: 'G', wait: 4.2, act: 'Sắp xếp kệ sách tường Bắc' },
+          { x: 4.3, y: 0, z: -7.5, floor: 'G', wait: 4.2, act: 'Sắp xếp Kệ D · Kỹ năng & Lý luận' },
           { x: 4.3, y: 0, z: -4.2, floor: 'G', wait: 2.2, act: 'Lấy thêm sách từ gần quầy FPT Edu' },
           { x: 2.2, y: 0, z: -3.2, floor: 'G', wait: 0.4, act: 'Đẩy xe quay lại sảnh giữa' },
           { x: 0.0, y: 0, z: 1.2, floor: 'G', wait: 0.5, act: 'Đi về phía kệ tường Nam' },
@@ -3357,8 +3369,8 @@
           id: 'stu-walk-2', floor: 'G', tier: 'low', prop: 'cup', hasPack: true, speed: 1.2,
           pos: { x: 0.2, y: 0, z: 7.8 },
           wps: [
-            { x: 5.0, y: 0, z: 7.9, floor: 'G', wait: 3.0, act: 'Tìm sách ở kệ 500–600' },
-            { x: 0.2, y: 0, z: 7.9, floor: 'G', wait: 2.4, act: 'Xem sách ở kệ 000–300' },
+            { x: 5.0, y: 0, z: 7.9, floor: 'G', wait: 3.0, act: 'Tìm sách ở Kệ B · Toán & Thống kê' },
+            { x: 0.2, y: 0, z: 7.9, floor: 'G', wait: 2.4, act: 'Xem sách ở Kệ A · Nền tảng CNTT' },
             { x: 0.0, y: 0, z: 1.0, floor: 'G', wait: 0.4, act: 'Đi qua sảnh giữa' },
             { x: 2.4, y: 0, z: -3.6, floor: 'G', wait: 0.4, act: 'Né bàn sa bàn tới quầy FPT Edu' },
             { x: 6.8, y: 0, z: -4.5, floor: 'G', wait: 3.4, act: 'Mượn sách ở quầy FPT Edu', bookEvent: true },
@@ -3379,7 +3391,7 @@
           id: 'stu-walk-3', floor: 'G', tier: 'med', prop: 'book', hasPack: false, speed: 1.18,
           pos: { x: -3.2, y: 0, z: -3.6 },
           wps: [
-            { x: 4.3, y: 0, z: -7.5, floor: 'G', wait: 3.5, act: 'Chọn sách ở kệ tường Bắc' },
+            { x: 4.3, y: 0, z: -7.5, floor: 'G', wait: 3.5, act: 'Chọn sách ở Kệ D · Kỹ năng & Lý luận' },
             { x: 4.3, y: 0, z: -4.2, floor: 'G', wait: 0.4, act: 'Qua quầy mượn sách' },
             { x: 7.6, y: 0, z: -4.6, floor: 'G', wait: 3.2, act: 'Quét thẻ mượn sách', bookEvent: true },
             { x: 2.6, y: 0, z: -3.4, floor: 'G', wait: 0.4, act: 'Đi về sảnh chính' },
@@ -3431,7 +3443,7 @@
             { x: -4.2, y: 0, z: 0.6, floor: 'G', wait: 0.4, act: 'Đi ngang chân cầu thang' },
             { x: 0.0, y: 0, z: 1.2, floor: 'G', wait: 0.4, act: 'Đi lối giữa né cầu thang' },
             { x: 0.0, y: 0, z: 8.0, floor: 'G', wait: 0.4, act: 'Vào hành lang kệ sách Nam' },
-            { x: 4.8, y: 0, z: 8.0, floor: 'G', wait: 3.0, act: 'Tìm sách ở kệ tường Nam' },
+            { x: 4.8, y: 0, z: 8.0, floor: 'G', wait: 3.0, act: 'Tìm sách ở dãy kệ Nam (Kệ A–C)' },
             { x: 0.0, y: 0, z: 8.0, floor: 'G', wait: 0.4, act: 'Rời kệ sách Nam' },
             { x: 0.0, y: 0, z: 1.2, floor: 'G', wait: 0.4, act: 'Trở về sảnh chính' },
           ],
@@ -3441,7 +3453,7 @@
           id: 'stu-walk-7', floor: '1', tier: 'high', prop: 'cup', hasPack: false, speed: 1.15,
           pos: { x: -8.8, y: 4.13, z: -2.2 },
           wps: [
-            { x: -8.8, y: 4.13, z: -7.9, floor: '1', wait: 3.2, act: 'Lấy sách ở kệ Bắc T1' },
+            { x: -8.8, y: 4.13, z: -7.9, floor: '1', wait: 3.2, act: 'Lấy sách ở Khu AI · Tầng 1' },
             { x: -1.2, y: 4.13, z: -8.0, floor: '1', wait: 2.8, act: 'Ngắm bức tranh Hoàng hôn' },
             { x: 6.8, y: 4.13, z: -7.9, floor: '1', wait: 0.4, act: 'Sang cánh Đông Tầng 1' },
             { x: 6.8, y: 4.13, z: -1.8, floor: '1', wait: 2.5, act: 'Tìm chỗ ngồi cánh Đông T1' },
@@ -3921,13 +3933,35 @@
     // =========================================================================
     // 8. HOTSPOT MŨI TÊN CAM & CHỤP ẢNH XEM TRƯỚC TRỰC TIẾP TỪ WEBGL
     // =========================================================================
+    function disposeObjectTree(obj) {
+      obj.traverse((child) => {
+        if (child.geometry && typeof child.geometry.dispose === 'function') {
+          child.geometry.dispose();
+        }
+        if (child.material) {
+          const mats = Array.isArray(child.material) ? child.material : [child.material];
+          mats.forEach((m) => {
+            if (!m) return;
+            if (m.map && m.map !== cachedArrowTex && typeof m.map.dispose === 'function') {
+              m.map.dispose();
+            }
+            if (typeof m.dispose === 'function') m.dispose();
+          });
+        }
+      });
+    }
+
     function rebuildHotspotsForNode(nodeId) {
-      hotspotMeshes.forEach((obj) => scene.remove(obj));
+      hotspotMeshes.forEach((obj) => {
+        scene.remove(obj);
+        disposeObjectTree(obj);
+      });
       hotspotMeshes = [];
       const node = NODES[nodeId];
       if (!node || !node.hotspots) return;
 
-      const arrowTex = createArrowSpriteTexture();
+      if (!cachedArrowTex) cachedArrowTex = createArrowSpriteTexture();
+      const arrowTex = cachedArrowTex;
       node.hotspots.forEach((hs) => {
         const grp = new THREE.Group();
         grp.position.set(hs.pos.x, hs.pos.y, hs.pos.z);
@@ -4003,6 +4037,12 @@
     // =========================================================================
     function updateNodeButtons() {
       const wrap = document.getElementById('node-buttons');
+      const sep = document.getElementById('node-buttons-sep');
+      if (isEmbedMode) {
+        if (wrap) wrap.classList.add('hidden');
+        if (sep) sep.classList.add('hidden');
+        return;
+      }
       if (!wrap) return;
       wrap.innerHTML = '';
       NODE_ORDER.forEach((id) => {
@@ -4031,7 +4071,7 @@
       if (fl) fl.textContent = n.floorTag;
     }
 
-    function goToNode(targetId) {
+    function goToNode(targetId, fromParent = false) {
       const node = NODES[targetId];
       if (!node) return;
       hideHotspotPreview();
@@ -4042,6 +4082,11 @@
       updateNodeButtons();
       updateHudLabel(targetId);
       rebuildHotspotsForNode(targetId);
+      if (!fromParent && window.parent && window.parent !== window) {
+        try {
+          window.parent.postMessage({ type: 'LIBRAFLOW_NODE_CHANGED', nodeId: targetId }, '*');
+        } catch (_) {}
+      }
 
       let startYaw = yaw;
       let deltaYaw = node.yaw - startYaw;
@@ -4192,6 +4237,8 @@
           }
           return;
         }
+        if (isDragging && activeDragPointerId !== null && activeDragPointerId !== e.pointerId) return;
+        activeDragPointerId = e.pointerId;
         isDragging = true;
         dragMoved = false;
         glideState = null;
@@ -4214,6 +4261,7 @@
           edgeTurn = edge < 0.08 ? 1 : edge > 0.92 ? -1 : 0;
         }
         if (isDragging) {
+          if (activeDragPointerId !== null && e.pointerId !== activeDragPointerId) return;
           const dx = e.clientX - lastPointerX;
           const dy = e.clientY - lastPointerY;
           if (Math.hypot(dx, dy) > 2) dragMoved = true;
@@ -4267,6 +4315,8 @@
 
       const endDrag = (e) => {
         if (!isDragging) return;
+        if (activeDragPointerId !== null && e && e.pointerId !== undefined && e.pointerId !== activeDragPointerId) return;
+        activeDragPointerId = null;
         isDragging = false;
         canvas.classList.remove('grabbing');
         if (!dragMoved && e && typeof e.clientX === 'number') {
@@ -4565,8 +4615,15 @@
         hum.start();
       }
       soundOn = !soundOn;
-      audioCtx.resume();
-      master.gain.value = soundOn ? 1 : 0;
+      if (soundOn) {
+        audioCtx.resume?.().catch(() => {});
+        master.gain.value = 1;
+      } else {
+        master.gain.value = 0;
+        murmurTimers.forEach((id) => clearTimeout(id));
+        murmurTimers = [];
+        audioCtx.suspend?.().catch(() => {});
+      }
       extraUi.sound.textContent = soundOn ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt';
     }
 
@@ -4577,7 +4634,7 @@
         scene.traverse((o) => o.userData.chair && chairList.push(o));
       }
       let best = null, bestD = 1.8;
-      const v = new THREE.Vector3();
+      const v = _chairPosVec;
       chairList.forEach((ch) => {
         ch.getWorldPosition(v);
         if (Math.abs(v.y - walkPlayerY) > 0.6) return;
@@ -4614,7 +4671,9 @@
 
     function buildExtraUi() {
       const box = document.createElement('div');
-      box.style.cssText = 'position:fixed;left:12px;top:210px;max-height:calc(100vh - 300px);overflow:auto;z-index:25;width:200px;padding:10px;border-radius:12px;background:rgba(27,25,24,.86);color:#f4f1ea;font:12px/1.6 Inter,sans-serif;border:1px solid rgba(255,255,255,.15)';
+      box.id = 'sim-extra-panel';
+      box.style.cssText = 'position:fixed;left:12px;top:172px;max-height:calc(100vh - 280px);overflow:auto;z-index:25;width:196px;padding:10px;border-radius:12px;background:rgba(27,25,24,.86);color:#f4f1ea;font:12px/1.6 Inter,sans-serif;border:1px solid rgba(255,255,255,.15)';
+      if (window.innerWidth < 900) box.classList.add('is-min');
       const info = document.createElement('div');
       const button = (label, fn) => {
         const b = document.createElement('button');
@@ -4653,7 +4712,15 @@
         // Tiếng lật sách, gõ phím rải rác
         if (now > nextMurmur) {
           if (Math.random() < 0.5) noise(0.35, 2500, 0.05, 'highpass', 5000);
-          else [0, 90, 210].forEach((ms) => setTimeout(() => soundOn && noise(0.03, 3000, 0.07), ms));
+          else [0, 90, 210].forEach((ms) => {
+            const tid = setTimeout(() => {
+              murmurTimers = murmurTimers.filter((x) => x !== tid);
+              if (soundOn && !isPageHidden && audioCtx && audioCtx.state === 'running') {
+                noise(0.03, 3000, 0.07);
+              }
+            }, ms);
+            murmurTimers.push(tid);
+          });
           nextMurmur = now + 1500 + Math.random() * 3500;
         }
       }
@@ -4665,61 +4732,551 @@
         if (a.rig.root.visible) count[a.pos.y >= 6.8 ? '2' : a.pos.y >= 2.8 ? '1' : 'G']++;
       });
       const y = camera.position.y;
-      extraUi.info.innerHTML = `<b>THEO DÕI TRỰC TIẾP</b><br>🕒 ${new Date().toLocaleTimeString('vi-VN')}<br>`
-        + `Tầng G: ${count.G} người<br>Tầng 1: ${count['1']} người<br>Tầng 2: ${count['2']} người<br>`
-        + `Bạn: ${y >= 8.5 ? 'Tầng 2' : y >= 4.5 ? 'Tầng 1' : 'Tầng G'}${seat ? ' · đang ngồi' : ''}<br>`
-        + `Cửa vào: ${autoDoorOpen > 0.15 ? 'đang mở' : 'đóng'}`;
+      const lines = [
+        `🕒 ${new Date().toLocaleTimeString('vi-VN')}`,
+        `Tầng G: ${count.G} người`,
+        `Tầng 1: ${count['1']} người`,
+        `Tầng 2: ${count['2']} người`,
+        `Bạn: ${y >= 8.5 ? 'Tầng 2' : y >= 4.5 ? 'Tầng 1' : 'Tầng G'}${seat ? ' · đang ngồi' : ''}`,
+        `Cửa vào: ${autoDoorOpen > 0.15 ? 'đang mở' : 'đóng'}`,
+      ];
+      extraUi.info.textContent = '';
+      const heading = document.createElement('b');
+      heading.textContent = 'THEO DÕI TRỰC TIẾP';
+      extraUi.info.appendChild(heading);
+      lines.forEach((line) => {
+        extraUi.info.appendChild(document.createElement('br'));
+        extraUi.info.appendChild(document.createTextNode(line));
+      });
       extraUi.sit.textContent = seat ? '🚶 Đứng dậy (F)' : freeWalk && findChair() ? '🪑 Ngồi ghế này (F)' : '🪑 Ngồi (F)';
     }
 
-    // ===== Sách ảo: tra cứu, lấy, đọc, trả =====
+    // ===== Sách thực tế: 43 môn Khoa học dữ liệu ứng dụng (ĐH FPT) + đồng bộ API =====
     const BOOK_SPOTS = [
-      { name: 'Kệ Nam A · Tầng G', cat: 'Công nghệ thông tin', x: 1.2, y: 0, z: 8.98, h: 1.45, stand: [1.2, 7.8], yaw: Math.PI, color: '#2c5f9e',
-        titles: ['Nhập môn lập trình vui', 'Mạng máy tính qua hình vẽ', 'Cơ sở dữ liệu cho người bận rộn', 'Thuật toán quanh ta'] },
-      { name: 'Kệ Nam B · Tầng G', cat: 'Kinh tế & Quản trị', x: 3.7, y: 0, z: 8.98, h: 1.45, stand: [3.7, 7.8], yaw: Math.PI, color: '#c2522b',
-        titles: ['Khởi nghiệp từ quán nhỏ', 'Marketing kể chuyện', 'Quản lý thời gian sinh viên', 'Tài chính cá nhân căn bản'] },
-      { name: 'Kệ Nam C · Tầng G', cat: 'Văn học', x: 6.2, y: 0, z: 8.98, h: 1.45, stand: [6.2, 7.8], yaw: Math.PI, color: '#7a3b69',
-        titles: ['Mùa phượng ở giảng đường', 'Người giữ thư viện đêm', 'Chuyến xe buýt số 0', 'Lá thư kẹp trong sách'] },
-      { name: 'Kệ Bắc · Tầng G', cat: 'Ngoại ngữ', x: 4.3, y: 0, z: -8.73, h: 1.45, stand: [4.3, -7.8], yaw: 0, color: '#2e7d46',
-        titles: ['Tiếng Anh mỗi ngày một trang', 'Tiếng Nhật bên ly cà phê', 'Viết email không ngại', 'Thuyết trình tự tin'] },
-      { name: 'Kệ Bắc · Tầng 1', cat: 'Thiết kế & Sáng tạo', x: -8.5, y: 4.13, z: -8.73, h: 1.39, stand: [-8.5, -7.9], yaw: 0, color: '#b0872f',
-        titles: ['Màu sắc biết nói', 'Phác thảo trong 10 phút', 'Bố cục dễ hiểu', 'Sổ tay ý tưởng'] },
-      { name: 'Giá 106 · Tầng 1', cat: 'Khoa học dữ liệu', x: -9.45, y: 4.13, z: -1.33, h: 1.1, stand: [-9.4, -0.6], yaw: 0, color: '#1f7a8c',
-        titles: ['Dữ liệu kể chuyện gì', 'Xác suất không đáng sợ', 'Học máy từ con số 0', 'Làm sạch dữ liệu thực chiến'] },
+      { name: 'Kệ Nam A · Tầng G', nodeId: 'khu-doc', cat: 'Nền tảng CNTT & Lập trình', x: 1.2, y: 0, z: 8.98, h: 1.45, stand: [1.2, 7.8], yaw: Math.PI, axis: 'x', color: '#2c5f9e' },
+      { name: 'Kệ Nam B · Tầng G', nodeId: 'khu-doc', cat: 'Toán học & Thống kê Dữ liệu', x: 3.7, y: 0, z: 8.98, h: 1.45, stand: [3.7, 7.8], yaw: Math.PI, axis: 'x', color: '#c2522b' },
+      { name: 'Kệ Nam C · Tầng G', nodeId: 'khu-doc', cat: 'Cơ sở dữ liệu & Kỹ thuật dữ liệu', x: 6.2, y: 0, z: 8.98, h: 1.45, stand: [6.2, 7.8], yaw: Math.PI, axis: 'x', color: '#7a3b69' },
+      { name: 'Kệ Bắc (Kệ D) · Tầng G', nodeId: 'sanh-chinh', cat: 'Kỹ năng, Đạo đức & Lý luận chính trị', x: 4.3, y: 0, z: -8.73, h: 1.45, stand: [4.3, -7.8], yaw: 0, axis: 'x', color: '#2e7d46' },
+      { name: 'Khu AI · Tầng 1', nodeId: 'tang-1', cat: 'Học máy, Học sâu & Trí tuệ nhân tạo', x: -9.45, y: 4.13, z: -1.33, h: 1.1, stand: [-9.4, -0.6], yaw: 0, axis: 'x', color: '#1f7a8c' },
+      { name: 'Kệ Dự án · Tầng 2', nodeId: 'tang-2', cat: 'Dự án, Thực tập & Khởi nghiệp', x: -8.6, y: 8.13, z: 7.6, h: 1.45, stand: [-7.1, 7.6], yaw: Math.PI / 2, axis: 'z', color: '#b0872f' },
     ];
-    const AUTHORS = ['Lê Minh An', 'Trần Bảo Ngọc', 'Phạm Gia Huy', 'Võ Thanh Trúc', 'Đặng Quốc Khang', 'Hồ Mai Chi'];
+    const INITIAL_REAL_BOOKS_BY_CAT = {
+  "Nền tảng CNTT & Lập trình": [
+    {
+      "book_id": "CSI106",
+      "title": "Nhập môn Khoa học Máy tính (Introduction to Computer Science)",
+      "author": "ĐH FPT · Khoa CNTT",
+      "category": "Nền tảng CNTT & Lập trình",
+      "year": 2024,
+      "total": 8,
+      "available": 8
+    },
+    {
+      "book_id": "PFP191",
+      "title": "Cơ sở lập trình với Python (Programming Fundamentals with Python)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Nền tảng CNTT & Lập trình",
+      "year": 2024,
+      "total": 10,
+      "available": 10
+    },
+    {
+      "book_id": "PRF192",
+      "title": "Cơ sở lập trình C (Programming Fundamentals)",
+      "author": "ĐH FPT · Khoa CNTT",
+      "category": "Nền tảng CNTT & Lập trình",
+      "year": 2023,
+      "total": 8,
+      "available": 8
+    },
+    {
+      "book_id": "PRO192",
+      "title": "Lập trình hướng đối tượng (Object-Oriented Programming)",
+      "author": "ĐH FPT · Khoa CNTT",
+      "category": "Nền tảng CNTT & Lập trình",
+      "year": 2023,
+      "total": 8,
+      "available": 8
+    },
+    {
+      "book_id": "CEA201",
+      "title": "Tổ chức và Kiến trúc máy tính (Computer Organization & Architecture)",
+      "author": "ĐH FPT · Khoa CNTT",
+      "category": "Nền tảng CNTT & Lập trình",
+      "year": 2023,
+      "total": 6,
+      "available": 6
+    },
+    {
+      "book_id": "OSG202",
+      "title": "Hệ điều hành (Operating Systems)",
+      "author": "ĐH FPT · Khoa CNTT",
+      "category": "Nền tảng CNTT & Lập trình",
+      "year": 2023,
+      "total": 6,
+      "available": 6
+    },
+    {
+      "book_id": "NWC204",
+      "title": "Mạng máy tính (Computer Networking)",
+      "author": "ĐH FPT · Khoa CNTT",
+      "category": "Nền tảng CNTT & Lập trình",
+      "year": 2023,
+      "total": 6,
+      "available": 6
+    },
+    {
+      "book_id": "CSD203",
+      "title": "Cấu trúc dữ liệu và Giải thuật với Python (DSA with Python)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Nền tảng CNTT & Lập trình",
+      "year": 2024,
+      "total": 8,
+      "available": 8
+    },
+    {
+      "book_id": "SWE201c",
+      "title": "Nhập môn Kỹ thuật phần mềm (Introduction to Software Engineering)",
+      "author": "ĐH FPT · Khoa CNTT",
+      "category": "Nền tảng CNTT & Lập trình",
+      "year": 2024,
+      "total": 6,
+      "available": 6
+    }
+  ],
+  "Toán học & Thống kê Dữ liệu": [
+    {
+      "book_id": "MAE101",
+      "title": "Toán cho Kỹ sư (Mathematics for Engineering)",
+      "author": "ĐH FPT · Bộ môn Toán",
+      "category": "Toán học & Thống kê Dữ liệu",
+      "year": 2023,
+      "total": 8,
+      "available": 8
+    },
+    {
+      "book_id": "MAD101",
+      "title": "Toán rời rạc (Discrete Mathematics)",
+      "author": "ĐH FPT · Bộ môn Toán",
+      "category": "Toán học & Thống kê Dữ liệu",
+      "year": 2023,
+      "total": 8,
+      "available": 8
+    },
+    {
+      "book_id": "MAS291",
+      "title": "Xác suất và Thống kê (Statistics and Probability)",
+      "author": "ĐH FPT · Bộ môn Toán",
+      "category": "Toán học & Thống kê Dữ liệu",
+      "year": 2024,
+      "total": 9,
+      "available": 9
+    },
+    {
+      "book_id": "MAI391",
+      "title": "Toán học cho Trí tuệ nhân tạo (Mathematics for Machine Learning)",
+      "author": "ĐH FPT · Bộ môn Toán",
+      "category": "Toán học & Thống kê Dữ liệu",
+      "year": 2024,
+      "total": 7,
+      "available": 7
+    },
+    {
+      "book_id": "STA301",
+      "title": "Thống kê ứng dụng cho Khoa học dữ liệu (Applied Statistics)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Toán học & Thống kê Dữ liệu",
+      "year": 2024,
+      "total": 6,
+      "available": 6
+    },
+    {
+      "book_id": "OPT301",
+      "title": "Tối ưu hóa cho Khoa học dữ liệu (Optimization for Data Science)",
+      "author": "ĐH FPT · Bộ môn Toán",
+      "category": "Toán học & Thống kê Dữ liệu",
+      "year": 2025,
+      "total": 5,
+      "available": 5
+    }
+  ],
+  "Cơ sở dữ liệu & Kỹ thuật dữ liệu": [
+    {
+      "book_id": "DBI202",
+      "title": "Nhập môn Hệ cơ sở dữ liệu (Introduction to Databases)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Cơ sở dữ liệu & Kỹ thuật dữ liệu",
+      "year": 2024,
+      "total": 9,
+      "available": 9
+    },
+    {
+      "book_id": "ADY201m",
+      "title": "Khoa học dữ liệu với Python và SQL (AI, DS with Python & SQL)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Cơ sở dữ liệu & Kỹ thuật dữ liệu",
+      "year": 2025,
+      "total": 10,
+      "available": 10
+    },
+    {
+      "book_id": "PDS301m",
+      "title": "Lập trình Python cho Khoa học dữ liệu ứng dụng (Python for ADS)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Cơ sở dữ liệu & Kỹ thuật dữ liệu",
+      "year": 2025,
+      "total": 8,
+      "available": 8
+    },
+    {
+      "book_id": "DWP301c",
+      "title": "Thu thập và Tiền xử lý dữ liệu (Data Wrangling & Preprocessing)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Cơ sở dữ liệu & Kỹ thuật dữ liệu",
+      "year": 2024,
+      "total": 7,
+      "available": 7
+    },
+    {
+      "book_id": "DAV301",
+      "title": "Trực quan hóa dữ liệu và Phân tích khám phá (Data Visualization & EDA)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Cơ sở dữ liệu & Kỹ thuật dữ liệu",
+      "year": 2024,
+      "total": 7,
+      "available": 7
+    },
+    {
+      "book_id": "DWH301",
+      "title": "Kho dữ liệu và Trí tuệ doanh nghiệp (Data Warehousing & BI)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Cơ sở dữ liệu & Kỹ thuật dữ liệu",
+      "year": 2024,
+      "total": 6,
+      "available": 6
+    },
+    {
+      "book_id": "BDM301",
+      "title": "Quản trị và Xử lý Dữ liệu lớn (Big Data Management & Processing)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Cơ sở dữ liệu & Kỹ thuật dữ liệu",
+      "year": 2025,
+      "total": 6,
+      "available": 6
+    },
+    {
+      "book_id": "DPE301",
+      "title": "Kỹ thuật đường ống dữ liệu và Đám mây (Data Pipeline & Cloud)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Cơ sở dữ liệu & Kỹ thuật dữ liệu",
+      "year": 2025,
+      "total": 6,
+      "available": 6
+    }
+  ],
+  "Kỹ năng, Đạo đức & Lý luận chính trị": [
+    {
+      "book_id": "SSL101c",
+      "title": "Kỹ năng học tập Đại học (Academic Skills for University Success)",
+      "author": "ĐH FPT · Bộ môn Kỹ năng mềm",
+      "category": "Kỹ năng, Đạo đức & Lý luận chính trị",
+      "year": 2023,
+      "total": 8,
+      "available": 8
+    },
+    {
+      "book_id": "SSG104",
+      "title": "Kỹ năng giao tiếp và Làm việc nhóm (Communication & Teamwork)",
+      "author": "ĐH FPT · Bộ môn Kỹ năng mềm",
+      "category": "Kỹ năng, Đạo đức & Lý luận chính trị",
+      "year": 2023,
+      "total": 8,
+      "available": 8
+    },
+    {
+      "book_id": "ITE302c",
+      "title": "Đạo đức trong Công nghệ thông tin và Dữ liệu (Ethics in IT)",
+      "author": "ĐH FPT · Khoa CNTT",
+      "category": "Kỹ năng, Đạo đức & Lý luận chính trị",
+      "year": 2024,
+      "total": 7,
+      "available": 7
+    },
+    {
+      "book_id": "MLN111",
+      "title": "Triết học Mác – Lênin (Philosophy of Marxism – Leninism)",
+      "author": "ĐH FPT · Bộ môn Lý luận chính trị",
+      "category": "Kỹ năng, Đạo đức & Lý luận chính trị",
+      "year": 2023,
+      "total": 8,
+      "available": 8
+    },
+    {
+      "book_id": "MLN122",
+      "title": "Kinh tế chính trị Mác – Lênin (Political Economy)",
+      "author": "ĐH FPT · Bộ môn Lý luận chính trị",
+      "category": "Kỹ năng, Đạo đức & Lý luận chính trị",
+      "year": 2023,
+      "total": 8,
+      "available": 8
+    },
+    {
+      "book_id": "HCM202",
+      "title": "Tư tưởng Hồ Chí Minh & Lịch sử Đảng (HCM Ideology & VNR202)",
+      "author": "ĐH FPT · Bộ môn Lý luận chính trị",
+      "category": "Kỹ năng, Đạo đức & Lý luận chính trị",
+      "year": 2023,
+      "total": 8,
+      "available": 8
+    }
+  ],
+  "Học máy, Học sâu & Trí tuệ nhân tạo": [
+    {
+      "book_id": "AIL303m",
+      "title": "Học máy (Machine Learning)",
+      "author": "ĐH FPT · Bộ môn AI",
+      "category": "Học máy, Học sâu & Trí tuệ nhân tạo",
+      "year": 2025,
+      "total": 9,
+      "available": 9
+    },
+    {
+      "book_id": "DPL302m",
+      "title": "Học sâu (Deep Learning)",
+      "author": "ĐH FPT · Bộ môn AI",
+      "category": "Học máy, Học sâu & Trí tuệ nhân tạo",
+      "year": 2025,
+      "total": 8,
+      "available": 8
+    },
+    {
+      "book_id": "DMN301",
+      "title": "Khai phá dữ liệu (Data Mining)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Học máy, Học sâu & Trí tuệ nhân tạo",
+      "year": 2024,
+      "total": 7,
+      "available": 7
+    },
+    {
+      "book_id": "NLP301c",
+      "title": "Xử lý ngôn ngữ tự nhiên (Natural Language Processing)",
+      "author": "ĐH FPT · Bộ môn AI",
+      "category": "Học máy, Học sâu & Trí tuệ nhân tạo",
+      "year": 2025,
+      "total": 6,
+      "available": 6
+    },
+    {
+      "book_id": "CPV301",
+      "title": "Thị giác máy tính (Computer Vision)",
+      "author": "ĐH FPT · Bộ môn AI",
+      "category": "Học máy, Học sâu & Trí tuệ nhân tạo",
+      "year": 2025,
+      "total": 6,
+      "available": 6
+    },
+    {
+      "book_id": "DAT301m",
+      "title": "Phát triển ứng dụng AI với TensorFlow (AI Dev with TensorFlow)",
+      "author": "ĐH FPT · Bộ môn AI",
+      "category": "Học máy, Học sâu & Trí tuệ nhân tạo",
+      "year": 2025,
+      "total": 6,
+      "available": 6
+    },
+    {
+      "book_id": "REL301m",
+      "title": "Học tăng cường (Reinforcement Learning)",
+      "author": "ĐH FPT · Bộ môn AI",
+      "category": "Học máy, Học sâu & Trí tuệ nhân tạo",
+      "year": 2025,
+      "total": 5,
+      "available": 5
+    },
+    {
+      "book_id": "TSF301",
+      "title": "Phân tích và Dự báo chuỗi thời gian (Time Series Forecasting)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Học máy, Học sâu & Trí tuệ nhân tạo",
+      "year": 2025,
+      "total": 5,
+      "available": 5
+    },
+    {
+      "book_id": "MLO301",
+      "title": "Triển khai và Vận hành mô hình Học máy (MLOps)",
+      "author": "ĐH FPT · Bộ môn AI",
+      "category": "Học máy, Học sâu & Trí tuệ nhân tạo",
+      "year": 2026,
+      "total": 6,
+      "available": 6
+    }
+  ],
+  "Dự án, Thực tập & Khởi nghiệp": [
+    {
+      "book_id": "DAP391m",
+      "title": "Dự án Khoa học dữ liệu và Trí tuệ nhân tạo (AI-DS Project)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Dự án, Thực tập & Khởi nghiệp",
+      "year": 2025,
+      "total": 6,
+      "available": 6
+    },
+    {
+      "book_id": "OJT202",
+      "title": "Học kỳ thực tập tại Doanh nghiệp (On-the-Job Training)",
+      "author": "ĐH FPT · Quan hệ Doanh nghiệp",
+      "category": "Dự án, Thực tập & Khởi nghiệp",
+      "year": 2024,
+      "total": 5,
+      "available": 5
+    },
+    {
+      "book_id": "EXE101",
+      "title": "Trải nghiệm Khởi nghiệp 1 (Experiential Entrepreneurship 1)",
+      "author": "ĐH FPT · Bộ môn Khởi nghiệp",
+      "category": "Dự án, Thực tập & Khởi nghiệp",
+      "year": 2024,
+      "total": 6,
+      "available": 6
+    },
+    {
+      "book_id": "EXE201",
+      "title": "Trải nghiệm Khởi nghiệp 2 (Experiential Entrepreneurship 2)",
+      "author": "ĐH FPT · Bộ môn Khởi nghiệp",
+      "category": "Dự án, Thực tập & Khởi nghiệp",
+      "year": 2024,
+      "total": 6,
+      "available": 6
+    },
+    {
+      "book_id": "ADS490",
+      "title": "Đồ án tốt nghiệp Khoa học dữ liệu ứng dụng (Capstone Project)",
+      "author": "ĐH FPT · Bộ môn Khoa học Dữ liệu",
+      "category": "Dự án, Thực tập & Khởi nghiệp",
+      "year": 2026,
+      "total": 5,
+      "available": 5
+    }
+  ]
+};
     const BOOKS = [];
     let heldBook = null, bookFx = null, bookModal = null, bookMeshes = [], booksReady = false;
+    let activeCatalogFilter = null;
+    let activeBookModalType = null;
+
+    function findSpotForCategory(category) {
+      const lower = String(category || '').toLowerCase();
+      return BOOK_SPOTS.find((s) => s.cat.toLowerCase() === lower) || BOOK_SPOTS[0];
+    }
+
+    function layoutSpotBooks(spot) {
+      const items = BOOKS.filter((b) => b.spot === spot);
+      const count = items.length;
+      if (!count) return;
+      const maxSpan = spot.axis === 'z' ? 1.55 : 1.15;
+      const step = count > 1 ? Math.min(0.14, maxSpan / (count - 1)) : 0;
+      const startOffset = -((count - 1) * step) / 2;
+      items.forEach((b, idx) => {
+        const offset = startOffset + idx * step;
+        if (spot.axis === 'z') {
+          b.home.set(spot.x + 0.3, spot.y + spot.h, spot.z + offset);
+        } else {
+          b.home.set(spot.x + offset, spot.y + spot.h, spot.z);
+        }
+        if (b !== heldBook && (!bookFx || bookFx.b !== b)) {
+          b.mesh.position.copy(b.home);
+        }
+      });
+    }
+
+    function createBookEntry(rec, idxInSpot, spot) {
+      const color = new THREE.Color(spot.color).offsetHSL((idxInSpot % 6) * 0.04, 0, (idxInSpot % 2) * 0.09);
+      const mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.22 });
+      const geom = new THREE.BoxGeometry(0.08, 0.34, 0.15);
+      const mesh = new THREE.Mesh(geom, mat);
+      const total = Math.max(1, Number(rec.total) || 1);
+      const available = Math.max(0, Math.min(total, Number.isFinite(Number(rec.available)) ? Number(rec.available) : total));
+      const b = {
+        id: BOOKS.length,
+        title: String(rec.title || rec.book_id).slice(0, 180),
+        spot,
+        cat: spot.cat,
+        rawCategory: String(rec.category || spot.cat).slice(0, 120),
+        author: String(rec.author || 'ĐH FPT').slice(0, 120),
+        code: String(rec.book_id || `BK-${BOOKS.length + 1}`).slice(0, 40),
+        year: Math.max(1900, Math.min(2100, Number(rec.year) || 2024)),
+        total,
+        available,
+        borrowed: available <= 0,
+        page: 0,
+        mesh,
+        home: new THREE.Vector3(),
+      };
+      mesh.userData.book = b;
+      scene.add(mesh);
+      BOOKS.push(b);
+      bookMeshes.push(mesh);
+      return b;
+    }
+
+    function syncExternalBooks(bookList) {
+      if (!booksReady || !Array.isArray(bookList)) return;
+      const byCode = new Map(BOOKS.map((b) => [b.code.toLowerCase(), b]));
+      const touchedSpots = new Set();
+      bookList.slice(0, 200).forEach((item) => {
+        if (!item || typeof item !== 'object') return;
+        const code = typeof item.book_id === 'string' ? item.book_id.trim().slice(0, 40) : '';
+        if (!code) return;
+        const key = code.toLowerCase();
+        const spot = findSpotForCategory(item.category);
+        const total = Math.max(1, Number(item.total) || 1);
+        const available = Math.max(0, Math.min(total, Number.isFinite(Number(item.available)) ? Number(item.available) : total));
+        const existing = byCode.get(key);
+        if (existing) {
+          existing.title = typeof item.title === 'string' && item.title.trim() ? item.title.trim().slice(0, 180) : existing.title;
+          existing.author = typeof item.author === 'string' && item.author.trim() ? item.author.trim().slice(0, 120) : existing.author;
+          existing.rawCategory = typeof item.category === 'string' && item.category.trim() ? item.category.trim().slice(0, 120) : existing.rawCategory;
+          existing.year = Math.max(1900, Math.min(2100, Number(item.year) || existing.year));
+          existing.total = total;
+          existing.available = available;
+          if (existing !== heldBook) {
+            existing.borrowed = available <= 0;
+          }
+          if (existing.spot !== spot) {
+            touchedSpots.add(existing.spot);
+            existing.spot = spot;
+            touchedSpots.add(spot);
+          }
+        } else {
+          const newEntry = createBookEntry(item, BOOKS.length, spot);
+          byCode.set(key, newEntry);
+          touchedSpots.add(spot);
+        }
+      });
+      touchedSpots.forEach((s) => layoutSpotBooks(s));
+      if (bookModal && !bookModal.hidden && activeBookModalType === 'catalog' && activeCatalogFilter) {
+        activeCatalogFilter();
+      }
+    }
 
     function bookPages(b) {
       return [
-        `Lời mở đầu\n\n“${b.title}” là cuốn sách giả lập thuộc chủ đề ${b.cat}. Tác giả ${b.author} viết cho người mới bắt đầu, mỗi chương đọc trong khoảng mười phút.`,
-        `Chương 1 · Bắt đầu từ câu hỏi\n\nTrước khi học ${b.cat.toLowerCase()}, hãy viết ra một điều bạn muốn làm được. Câu hỏi rõ ràng giúp bạn chọn đúng thứ cần đọc.`,
-        `Chương 2 · Làm thử một việc nhỏ\n\nChọn một bài tập nhỏ, làm xong trong một buổi. Ghi lại chỗ bị vướng, đó chính là nội dung cần học tiếp.`,
-        `Chương 3 · Chia sẻ lại\n\nGiải thích điều vừa học cho một người bạn. Chỗ nào nói chưa trôi chảy thì quay lại đọc thêm chỗ đó.`,
+        `Thông tin học phần\n\nMã môn: ${b.code}\nHọc phần: ${b.title}\nNhóm chuyên ngành: ${b.rawCategory || b.cat}\nĐơn vị biên soạn: ${b.author}\nNăm cập nhật: ${b.year}`,
+        `Vị trí tại Thư viện FPT\n\nKhu kệ: ${b.spot.name}\nTình trạng kho: ${b.available}/${b.total} bản khả dụng\n\nBạn có thể nhấn "Chỉ đường" để đi theo mũi tên cam tới đúng kệ, hoặc mượn trực tiếp trên cổng LibraFlow.`,
+        `Gợi ý tự học\n\n1. Đọc đề cương & mục tiêu chuẩn đầu ra môn ${b.code}.\n2. Thực hành bài tập nhỏ mỗi buổi và ghi chú câu hỏi.\n3. Trao đổi tại khu tự học hoặc đặt lịch hỗ trợ với giảng viên.`,
+        `Quy định mượn trả\n\n• Hạn mượn tiêu chuẩn: 14 ngày.\n• Hỗ trợ gia hạn trực tuyến thêm +7 ngày (1 lần).\n• Tối đa 3 phiếu đang mượn cùng lúc.`,
       ];
     }
 
     function initBooks() {
       booksReady = true;
       scene.add(camera);
-      BOOK_SPOTS.forEach((spot, s) => {
-        spot.titles.forEach((title, i) => {
-          const b = {
-            id: BOOKS.length, title, spot, cat: spot.cat, author: AUTHORS[(s + i) % AUTHORS.length],
-            code: `FL-${s + 1}0${i + 1}`, year: 2019 + ((s * 3 + i) % 7), pageCount: 120 + ((s * 47 + i * 31) % 220),
-            borrowed: false, times: (s * 5 + i * 3) % 17, page: 0,
-          };
-          const color = new THREE.Color(spot.color).offsetHSL(i * 0.05, 0, (i % 2) * 0.1);
-          const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.34, 0.16), new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.25 }));
-          mesh.position.set(spot.x - 0.27 + i * 0.18, spot.y + spot.h, spot.z);
-          mesh.userData.book = b;
-          scene.add(mesh);
-          b.mesh = mesh;
-          b.home = mesh.position.clone();
-          BOOKS.push(b);
-          bookMeshes.push(mesh);
-        });
+      BOOK_SPOTS.forEach((spot) => {
+        const list = INITIAL_REAL_BOOKS_BY_CAT[spot.cat] || [];
+        list.forEach((rec, i) => createBookEntry(rec, i, spot));
+        layoutSpotBooks(spot);
       });
       buildBookModal();
       const canvas = renderer.domElement;
@@ -4734,8 +5291,21 @@
       });
       window.addEventListener('keydown', (e) => {
         if (e.code === 'KeyB' && !e.repeat && !e.ctrlKey && !e.metaKey) showCatalog();
-        if (e.code === 'Escape') closeBooks();
+        if (e.code === 'Escape') {
+          if (bookModal && !bookModal.hidden) {
+            closeBooks();
+          } else if (isEmbedMode && !freeWalk && !isPointerLocked && window.parent && window.parent !== window) {
+            try {
+              window.parent.postMessage({ type: 'LIBRAFLOW_REQUEST_CLOSE' }, '*');
+            } catch (_) {}
+          }
+        }
       });
+      if (window.parent && window.parent !== window) {
+        try {
+          window.parent.postMessage({ type: 'LIBRAFLOW_SIM_READY' }, '*');
+        } catch (_) {}
+      }
     }
 
     function nearPoint(x, z, floorY, dist) {
@@ -4747,9 +5317,9 @@
     function takeBook(b) {
       if (heldBook) return showToast('Bạn đang cầm một cuốn, hãy trả trước đã');
       if (b.borrowed) return;
-      if (!nearPoint(b.spot.stand[0], b.spot.stand[1], b.spot.y, 2.4)) return showToast(`Bạn phải đi đến ${b.spot.name} mới lấy được sách`);
+      if (!nearPoint(b.spot.stand[0], b.spot.stand[1], b.spot.y, 2.8)) return showToast(`Bạn phải đi đến ${b.spot.name} mới lấy được sách`);
       b.borrowed = true;
-      b.times++;
+      b.available = Math.max(0, b.available - 1);
       heldBook = b;
       guideBook = null;
       booksProcessedCount++;
@@ -4760,7 +5330,7 @@
       bookFx = { b, from: b.mesh.position.clone(), to: handPosition(), t: 0 };
       noise2(2200);
       closeBooks();
-      showToast(`Đã lấy "${b.title}". Đọc bằng phím B, trả tại Quầy trả sách`);
+      showToast(`Đã lấy "${b.code} · ${b.title}". Đọc bằng phím B, trả tại Quầy trả sách`);
     }
 
     function returnBook() {
@@ -4769,15 +5339,25 @@
       if (!atReturnDesk()) return showToast('Bạn phải mang sách đến Quầy trả sách ở Tầng G');
       scene.attach(b.mesh);
       b.mesh.scale.setScalar(1);
-      // Sách đặt lên mặt quầy, sau đó thủ thư cất về kệ
-      bookFx = { b, from: b.mesh.position.clone(), to: new THREE.Vector3(-9.0, 1.3, -6.0), t: 0, done: () => { b.mesh.position.copy(b.home); b.mesh.rotation.set(0, 0, 0); b.borrowed = false; } };
+      bookFx = {
+        b,
+        from: b.mesh.position.clone(),
+        to: new THREE.Vector3(-9.0, 1.3, -6.0),
+        t: 0,
+        done: () => {
+          b.mesh.position.copy(b.home);
+          b.mesh.rotation.set(0, 0, 0);
+          b.available = Math.min(b.total, b.available + 1);
+          b.borrowed = b.available <= 0;
+        },
+      };
       heldBook = null;
       noise2(900);
       closeBooks();
       showToast('Thủ thư đã nhận sách. Cảm ơn bạn!');
     }
 
-    function noise2(freq) { if (soundOn) noise(0.3, freq, 0.25, 'bandpass', freq * 1.6); }
+    function noise2(freq) { if (soundOn && audioCtx && audioCtx.state === 'running') noise(0.3, freq, 0.25, 'bandpass', freq * 1.6); }
 
     function updateBooks(dt) {
       if (!booksReady) initBooks();
@@ -4813,66 +5393,143 @@
       document.body.appendChild(bookModal);
     }
 
-    function openModal(html) {
-      if (document.pointerLockElement) document.exitPointerLock();
-      Object.keys(keysPressed).forEach((k) => { keysPressed[k] = false; });
-      bookModal.innerHTML = `<div class="card">${html}<div><button data-close>Đóng</button></div></div>`;
-      bookModal.hidden = false;
-      bookModal.querySelector('[data-close]').onclick = closeBooks;
-      return bookModal.querySelector('.card');
+    function el(tag, props, text) {
+      const node = document.createElement(tag);
+      if (props) {
+        Object.keys(props).forEach((k) => {
+          if (k === 'className') node.className = props[k];
+          else if (k === 'style') node.style.cssText = props[k];
+          else if (k === 'disabled') node.disabled = Boolean(props[k]);
+          else if (k === 'placeholder') node.placeholder = String(props[k]);
+          else if (k === 'type') node.type = String(props[k]);
+        });
+      }
+      if (text !== undefined && text !== null) node.textContent = String(text);
+      return node;
     }
 
-    function closeBooks() { if (bookModal) bookModal.hidden = true; }
+    function openModalCard(type) {
+      if (document.pointerLockElement) document.exitPointerLock();
+      Object.keys(keysPressed).forEach((k) => { keysPressed[k] = false; });
+      activeBookModalType = type;
+      activeCatalogFilter = null;
+      bookModal.textContent = '';
+      const card = el('div', { className: 'card' });
+      const body = el('div');
+      const footer = el('div');
+      const closeBtn = el('button', { type: 'button' }, 'Đóng');
+      closeBtn.addEventListener('click', closeBooks);
+      footer.appendChild(closeBtn);
+      card.appendChild(body);
+      card.appendChild(footer);
+      bookModal.appendChild(card);
+      bookModal.hidden = false;
+      return body;
+    }
+
+    function closeBooks() {
+      if (bookModal) bookModal.hidden = true;
+      activeBookModalType = null;
+      activeCatalogFilter = null;
+    }
 
     function showCatalog() {
-      const card = openModal(`<b>TRA CỨU SÁCH (${BOOKS.length} cuốn giả lập)</b>${heldBook ? `<div>Đang cầm: <b>${heldBook.title}</b> <button data-read>Đọc</button><button data-return>Trả sách</button></div>` : ''}<input placeholder="Tìm tên sách, tác giả, chủ đề, mã"><div data-list></div>`);
-      const list = card.querySelector('[data-list]');
-      const render = (q) => {
-        list.innerHTML = '';
-        BOOKS.filter((b) => `${b.title} ${b.author} ${b.cat} ${b.code}`.toLowerCase().includes(q.toLowerCase())).forEach((b) => {
-          const row = document.createElement('button');
-          row.className = 'row';
-          row.textContent = `${b.code} · ${b.title} · ${b.spot.name} · ${b.borrowed ? 'Đang mượn' : 'Còn trên kệ'}`;
-          row.onclick = () => showBook(b);
+      const body = openModalCard('catalog');
+      body.appendChild(el('b', null, `TRA CỨU HỌC LIỆU (${BOOKS.length} môn Khoa học dữ liệu ứng dụng)`));
+      if (heldBook) {
+        const heldWrap = el('div', null, 'Đang cầm: ');
+        heldWrap.appendChild(el('b', null, `${heldBook.code} · ${heldBook.title}`));
+        const readBtn = el('button', { type: 'button' }, 'Đọc');
+        readBtn.addEventListener('click', () => readBook(heldBook));
+        const retBtn = el('button', { type: 'button' }, 'Trả sách');
+        retBtn.addEventListener('click', returnBook);
+        heldWrap.appendChild(readBtn);
+        heldWrap.appendChild(retBtn);
+        body.appendChild(heldWrap);
+      }
+      const input = el('input', { type: 'search', placeholder: 'Tìm mã môn (VD: AIL303m), tên sách, đơn vị biên soạn...' });
+      const list = el('div');
+      body.appendChild(input);
+      body.appendChild(list);
+
+      const render = () => {
+        const q = input.value.trim().toLowerCase();
+        list.textContent = '';
+        BOOKS.filter((b) => `${b.code} ${b.title} ${b.author} ${b.rawCategory || b.cat} ${b.spot.name}`.toLowerCase().includes(q)).forEach((b) => {
+          const row = el('button', { type: 'button', className: 'row' },
+            `${b.code} · ${b.title} · ${b.spot.name} · ${b.available > 0 ? `Còn ${b.available}/${b.total} bản` : 'Tạm hết bản'}`
+          );
+          row.addEventListener('click', () => showBook(b));
           list.appendChild(row);
         });
         if (!list.children.length) list.textContent = 'Không tìm thấy sách phù hợp.';
       };
-      card.querySelector('input').addEventListener('input', (e) => render(e.target.value));
-      render('');
-      if (heldBook) {
-        card.querySelector('[data-read]').onclick = () => readBook(heldBook);
-        card.querySelector('[data-return]').onclick = returnBook;
-      }
+      activeCatalogFilter = render;
+      input.addEventListener('input', render);
+      render();
     }
 
     function showBook(b) {
       const mine = heldBook === b;
-      const card = openModal(`<b style="font-size:16px">${b.title}</b><div>Tác giả: ${b.author}<br>Chủ đề: ${b.cat}<br>Mã: ${b.code} · Năm: ${b.year} · ${b.pageCount} trang<br>Vị trí: ${b.spot.name}<br>Lượt mượn: ${b.times}<br>Tình trạng: ${b.borrowed ? 'Đang mượn' : 'Còn trên kệ'}</div>
-        <button data-go>Chỉ đường</button><button data-take ${b.borrowed ? 'disabled' : ''}>Lấy sách</button><button data-read ${mine ? '' : 'disabled'}>Đọc</button><button data-return ${mine ? '' : 'disabled'}>Trả sách</button><button data-back>Danh mục</button>`);
-      card.querySelector('[data-go]').onclick = () => guideTo(b);
-      card.querySelector('[data-take]').onclick = () => takeBook(b);
-      card.querySelector('[data-read]').onclick = () => readBook(b);
-      card.querySelector('[data-return]').onclick = returnBook;
-      card.querySelector('[data-back]').onclick = showCatalog;
+      const body = openModalCard('detail');
+      body.appendChild(el('b', { style: 'font-size:16px;display:block' }, b.title));
+      const meta = el('div', { style: 'margin:6px 0 8px' });
+      [
+        `Mã môn: ${b.code} · Năm: ${b.year}`,
+        `Biên soạn: ${b.author}`,
+        `Chuyên ngành: ${b.rawCategory || b.cat}`,
+        `Vị trí kệ: ${b.spot.name}`,
+        `Tình trạng kho: ${b.available}/${b.total} bản khả dụng${b.borrowed ? ' (tạm hết trên kệ)' : ''}`,
+      ].forEach((line, idx) => {
+        if (idx > 0) meta.appendChild(document.createElement('br'));
+        meta.appendChild(document.createTextNode(line));
+      });
+      body.appendChild(meta);
+
+      const goBtn = el('button', { type: 'button' }, 'Chỉ đường');
+      goBtn.addEventListener('click', () => guideTo(b));
+      const takeBtn = el('button', { type: 'button', disabled: b.borrowed }, 'Lấy sách');
+      takeBtn.addEventListener('click', () => takeBook(b));
+      const readBtn = el('button', { type: 'button', disabled: !mine }, 'Đọc');
+      readBtn.addEventListener('click', () => readBook(b));
+      const retBtn = el('button', { type: 'button', disabled: !mine }, 'Trả sách');
+      retBtn.addEventListener('click', returnBook);
+      const backBtn = el('button', { type: 'button' }, 'Danh mục');
+      backBtn.addEventListener('click', showCatalog);
+
+      [goBtn, takeBtn, readBtn, retBtn, backBtn].forEach((btn) => body.appendChild(btn));
     }
 
     function readBook(b) {
       const pages = bookPages(b);
-      const card = openModal(`<b>${b.title}</b><div class="spread"><div class="page"></div><div class="page"></div></div><button data-prev>Trang trước</button><button data-next>Lật trang</button><button data-return>Trả sách</button>`);
-      const [left, right] = card.querySelectorAll('.page');
+      const body = openModalCard('reader');
+      body.appendChild(el('b', null, `${b.code} · ${b.title}`));
+      const spread = el('div', { className: 'spread' });
+      const left = el('div', { className: 'page' });
+      const right = el('div', { className: 'page' });
+      spread.appendChild(left);
+      spread.appendChild(right);
+      body.appendChild(spread);
+
+      const prevBtn = el('button', { type: 'button' }, 'Trang trước');
+      const nextBtn = el('button', { type: 'button' }, 'Lật trang');
+      const retBtn = el('button', { type: 'button' }, 'Trả sách');
+      body.appendChild(prevBtn);
+      body.appendChild(nextBtn);
+      body.appendChild(retBtn);
+
       const draw = () => {
-        left.textContent = pages[b.page];
+        left.textContent = pages[b.page] || '';
         right.textContent = pages[b.page + 1] || '';
         right.classList.remove('flip');
         void right.offsetWidth;
         right.classList.add('flip');
-        card.querySelector('[data-prev]').disabled = b.page === 0;
-        card.querySelector('[data-next]').disabled = b.page + 2 >= pages.length;
+        prevBtn.disabled = b.page === 0;
+        nextBtn.disabled = b.page + 2 >= pages.length;
       };
-      card.querySelector('[data-prev]').onclick = () => { b.page -= 2; draw(); noise2(2600); };
-      card.querySelector('[data-next]').onclick = () => { b.page += 2; draw(); noise2(2600); };
-      card.querySelector('[data-return]').onclick = returnBook;
+      prevBtn.addEventListener('click', () => { b.page = Math.max(0, b.page - 2); draw(); noise2(2600); });
+      nextBtn.addEventListener('click', () => { b.page = Math.min(pages.length - 1, b.page + 2); draw(); noise2(2600); });
+      retBtn.addEventListener('click', returnBook);
       draw();
     }
 
@@ -4928,13 +5585,30 @@
     function atReturnDesk() { return nearPoint(RETURN_DESK.x, RETURN_DESK.z, RETURN_DESK.y, 2.8); }
 
     function showHelp() {
-      openModal(`<b style="font-size:16px">HƯỚNG DẪN SỬ DỤNG</b>
-        <p><b>Di chuyển:</b> bấm "Đi tự do", dùng W A S D, giữ Shift để chạy, rê chuột để nhìn.<br>
-        <b>Chuột:</b> Esc để thả chuột. Nhấn <b>M</b> (hoặc bấm vào màn hình) để khóa lại, nhấn M lần nữa để thả.</p>
-        <p><b>Lấy sách:</b> nhấn B, chọn sách, bấm "Chỉ đường", tự đi đến kệ theo mũi tên rồi nhấn B và bấm "Lấy sách".<br>
-        <b>Đọc sách:</b> khi đang cầm, nhấn B rồi bấm "Đọc".<br>
-        <b>Trả sách:</b> mang đến <b>Quầy trả sách</b> cạnh cửa vào ở Tầng G, nhấn B rồi bấm "Trả sách".</p>
-        <p><b>Ngồi:</b> đến gần ghế trống, nhấn F. <b>Âm thanh:</b> bấm nút trong bảng bên phải.<br><b>Mở lại bảng này:</b> nhấn H.</p>`);
+      const body = openModalCard('help');
+      body.appendChild(el('b', { style: 'font-size:16px;display:block;margin-bottom:8px' }, 'HƯỚNG DẪN SỬ DỤNG'));
+      const p1 = el('p', { style: 'margin:6px 0' });
+      p1.appendChild(el('b', null, 'Di chuyển: '));
+      p1.appendChild(document.createTextNode('bấm "Đi tự do", dùng W A S D, giữ Shift để chạy, rê chuột để nhìn.'));
+      p1.appendChild(document.createElement('br'));
+      p1.appendChild(el('b', null, 'Chuột: '));
+      p1.appendChild(document.createTextNode('Esc để thả chuột. Nhấn M (hoặc bấm vào màn hình) để khóa lại.'));
+      const p2 = el('p', { style: 'margin:6px 0' });
+      p2.appendChild(el('b', null, 'Tra cứu & lấy sách: '));
+      p2.appendChild(document.createTextNode('nhấn B để mở danh mục 43 môn Khoa học dữ liệu ứng dụng, chọn sách → "Chỉ đường", đi đến kệ rồi nhấn B → "Lấy sách".'));
+      p2.appendChild(document.createElement('br'));
+      p2.appendChild(el('b', null, 'Trả sách: '));
+      p2.appendChild(document.createTextNode('mang đến Quầy trả sách cạnh cửa vào ở Tầng G, nhấn B → "Trả sách".'));
+      const p3 = el('p', { style: 'margin:6px 0' });
+      p3.appendChild(el('b', null, 'Ngồi: '));
+      p3.appendChild(document.createTextNode('đến gần ghế trống, nhấn F. '));
+      p3.appendChild(el('b', null, 'Âm thanh: '));
+      p3.appendChild(document.createTextNode('bấm nút trong bảng bên trái. '));
+      p3.appendChild(el('b', null, 'Mở lại bảng này: '));
+      p3.appendChild(document.createTextNode('nhấn H.'));
+      body.appendChild(p1);
+      body.appendChild(p2);
+      body.appendChild(p3);
     }
 
     function guideTo(b) {
@@ -5003,7 +5677,6 @@
         // Trình duyệt không cho phím Esc khóa lại chuột, nên chỉ nhắc người dùng
         if (e.code === 'Escape' && freeWalk && !isPointerLocked) showToast('Nhấn M hoặc bấm vào màn hình để khóa chuột lại');
       });
-      showHelp();
     }
 
     function updateGuide(now) {
@@ -5030,7 +5703,11 @@
     }
 
     function animate(now) {
-      requestAnimationFrame(animate);
+      if (isPageHidden) {
+        rafId = null;
+        return;
+      }
+      rafId = requestAnimationFrame(animate);
       const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
       lastFrameTime = now;
       const elapsedSec = now * 0.001;
@@ -5212,14 +5889,90 @@
         handleResize();
         bindEvents();
 
-        captureNodePreviews();
+        // Chụp ảnh xem trước sau khung hình đầu tiên để khởi động mượt
+        setTimeout(() => {
+          if (!isPageHidden && renderer && scene && camera) captureNodePreviews();
+        }, 500);
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) {
+            isPageHidden = true;
+            if (rafId !== null) {
+              cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            if (audioCtx && audioCtx.state === 'running') {
+              audioCtx.suspend?.().catch(() => {});
+            }
+          } else {
+            isPageHidden = false;
+            lastFrameTime = performance.now();
+            if (soundOn && audioCtx && audioCtx.state === 'suspended') {
+              audioCtx.resume?.().catch(() => {});
+            }
+            if (rafId === null) {
+              rafId = requestAnimationFrame(animate);
+            }
+          }
+        });
+
+        window.addEventListener('pagehide', () => {
+          isPageHidden = true;
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+          murmurTimers.forEach((id) => clearTimeout(id));
+          murmurTimers = [];
+          if (audioCtx) {
+            try { audioCtx.close(); } catch (_) {}
+            audioCtx = null;
+          }
+          if (scene) disposeObjectTree(scene);
+          if (cachedArrowTex) {
+            cachedArrowTex.dispose();
+            cachedArrowTex = null;
+          }
+          if (renderer) renderer.dispose();
+        });
+
+        // Cầu nối postMessage an toàn với LibraFlow (giữ sandbox="allow-scripts allow-pointer-lock")
+        window.addEventListener('message', (e) => {
+          if (e.source !== window.parent || !e.data || typeof e.data !== 'object') return;
+          const msg = e.data;
+          if (msg.type === 'LIBRAFLOW_GO_TO_NODE') {
+            if (typeof msg.nodeId === 'string' && Object.hasOwn(NODES, msg.nodeId)) {
+              followingAgent = null;
+              goToNode(msg.nodeId, true);
+            }
+          } else if (msg.type === 'LIBRAFLOW_SYNC_BOOKS') {
+            if (Array.isArray(msg.books)) {
+              if (!booksReady) initBooks();
+              syncExternalBooks(msg.books);
+            }
+          } else if (msg.type === 'LIBRAFLOW_FOCUS_BOOK') {
+            if (typeof msg.bookId === 'string' && msg.bookId.trim()) {
+              if (!booksReady) initBooks();
+              const targetCode = msg.bookId.trim().toLowerCase();
+              const book = BOOKS.find((b) => b.code.toLowerCase() === targetCode);
+              if (book) {
+                guideBook = book;
+                closeBooks();
+                if (msg.goToShelf !== false && book.spot.nodeId && Object.hasOwn(NODES, book.spot.nodeId)) {
+                  goToNode(book.spot.nodeId, true);
+                }
+                showToast(`Định vị ${book.code}: ${book.spot.name} (nhấn B để xem chi tiết)`);
+              }
+            }
+          }
+        });
 
         // Câu chào mở đầu của Quản lý & Thủ thư
         const mgr = simAgents.find((a) => a.id === 'mgr-hung');
         if (mgr) say(mgr, 'Chào mừng đến Thư viện FPT!', 4.5);
 
         lastFrameTime = performance.now();
-        requestAnimationFrame(animate);
+        rafId = requestAnimationFrame(animate);
       } catch (err) {
         const box = document.getElementById('error-box');
         const msg = document.getElementById('error-msg');

@@ -81,9 +81,9 @@ def list_members(
     params: list[Any] = [1 if deleted else 0]
 
     if q and q.strip():
-        keyword = f"%{q.strip().lower()}%"
+        keyword = f"%{q.strip().casefold()}%"
         conditions.append(
-            "(LOWER(m.member_id) LIKE ? OR LOWER(m.name) LIKE ? OR LOWER(m.contact) LIKE ?)"
+            "(vn_lower(m.member_id) LIKE ? OR vn_lower(m.name) LIKE ? OR vn_lower(m.contact) LIKE ?)"
         )
         params.extend([keyword, keyword, keyword])
 
@@ -104,7 +104,7 @@ def list_members(
 
 
 def get_member(member_id: str, *, db_path: Path | None = None) -> MemberOut:
-    """Fetch a single member by member_id."""
+    """Fetch a single member by member_id (case-insensitive)."""
     normalized_id = member_id.strip()
     with get_connection(db_path) as conn:
         row = conn.execute(
@@ -112,7 +112,7 @@ def get_member(member_id: str, *, db_path: Path | None = None) -> MemberOut:
             "COUNT(l.loan_id) AS active_loans "
             "FROM members m "
             "LEFT JOIN loans l ON l.member_id = m.member_id AND l.status = 'active' "
-            "WHERE m.member_id = ? "
+            "WHERE vn_lower(m.member_id) = vn_lower(?) "
             "GROUP BY m.member_id, m.name, m.contact, m.is_deleted",
             (normalized_id,),
         ).fetchone()
@@ -135,18 +135,28 @@ def create_member(payload: MemberCreate, *, db_path: Path | None = None) -> Memb
         raise ValueError("Thông tin liên hệ không được để trống.")
 
     with get_connection(db_path) as conn:
-        existing = conn.execute(
-            "SELECT member_id FROM members WHERE member_id = ?",
-            (member_id,),
-        ).fetchone()
-        if existing is not None:
-            raise ValueError(f"Mã bạn đọc '{member_id}' đã tồn tại.")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            existing = conn.execute(
+                "SELECT member_id FROM members WHERE vn_lower(member_id) = vn_lower(?)",
+                (member_id,),
+            ).fetchone()
+            if existing is not None:
+                raise ValueError(f"Mã bạn đọc '{member_id}' đã tồn tại.")
 
-        conn.execute(
-            "INSERT INTO members (member_id, name, contact, is_deleted) VALUES (?, ?, ?, 0)",
-            (member_id, name, contact),
-        )
-        conn.commit()
+            conn.execute(
+                "INSERT INTO members (member_id, name, contact, is_deleted) VALUES (?, ?, ?, 0)",
+                (member_id, name, contact),
+            )
+            conn.commit()
+        except sqlite3.IntegrityError as exc:
+            if conn.in_transaction:
+                conn.rollback()
+            raise ValueError(f"Mã bạn đọc '{member_id}' đã tồn tại.") from exc
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
 
         row = conn.execute(
             "SELECT member_id, name, contact, is_deleted, 0 AS active_loans "
@@ -167,31 +177,42 @@ def update_member(
     """Update an existing non-deleted library member."""
     normalized_id = member_id.strip()
     with get_connection(db_path) as conn:
-        existing = conn.execute(
-            "SELECT member_id, name, contact, is_deleted FROM members WHERE member_id = ?",
-            (normalized_id,),
-        ).fetchone()
-        if existing is None:
-            raise LookupError(f"Không tìm thấy bạn đọc với mã '{normalized_id}'.")
-        if bool(existing["is_deleted"]):
-            raise ValueError(
-                "Không thể cập nhật bạn đọc đang nằm trong thùng rác. Hãy khôi phục trước."
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            existing = conn.execute(
+                "SELECT member_id, name, contact, is_deleted FROM members WHERE vn_lower(member_id) = vn_lower(?)",
+                (normalized_id,),
+            ).fetchone()
+            if existing is None:
+                raise LookupError(f"Không tìm thấy bạn đọc với mã '{normalized_id}'.")
+            canonical_id = str(existing["member_id"])
+            if bool(existing["is_deleted"]):
+                raise ValueError(
+                    "Không thể cập nhật bạn đọc đang nằm trong thùng rác. Hãy khôi phục trước."
+                )
+
+            new_name = payload.name.strip() if payload.name is not None else str(existing["name"])
+            new_contact = (
+                payload.contact.strip() if payload.contact is not None else str(existing["contact"])
             )
+            if not new_name:
+                raise ValueError("Tên bạn đọc không được để trống.")
+            if not new_contact:
+                raise ValueError("Thông tin liên hệ không được để trống.")
 
-        new_name = payload.name.strip() if payload.name is not None else str(existing["name"])
-        new_contact = (
-            payload.contact.strip() if payload.contact is not None else str(existing["contact"])
-        )
-        if not new_name:
-            raise ValueError("Tên bạn đọc không được để trống.")
-        if not new_contact:
-            raise ValueError("Thông tin liên hệ không được để trống.")
-
-        conn.execute(
-            "UPDATE members SET name = ?, contact = ? WHERE member_id = ?",
-            (new_name, new_contact, normalized_id),
-        )
-        conn.commit()
+            cursor = conn.execute(
+                "UPDATE members SET name = ?, contact = ? WHERE member_id = ? AND is_deleted = 0",
+                (new_name, new_contact, canonical_id),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError(
+                    "Không thể cập nhật bạn đọc đang nằm trong thùng rác. Hãy khôi phục trước."
+                )
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
 
         row = conn.execute(
             "SELECT m.member_id, m.name, m.contact, m.is_deleted, "
@@ -200,7 +221,7 @@ def update_member(
             "LEFT JOIN loans l ON l.member_id = m.member_id AND l.status = 'active' "
             "WHERE m.member_id = ? "
             "GROUP BY m.member_id, m.name, m.contact, m.is_deleted",
-            (normalized_id,),
+            (canonical_id,),
         ).fetchone()
 
     assert row is not None
@@ -211,34 +232,43 @@ def soft_delete_member(member_id: str, *, db_path: Path | None = None) -> Member
     """Soft-delete a member unless they have any active (unreturned) loans."""
     normalized_id = member_id.strip()
     with get_connection(db_path) as conn:
-        existing = conn.execute(
-            "SELECT member_id, is_deleted FROM members WHERE member_id = ?",
-            (normalized_id,),
-        ).fetchone()
-        if existing is None:
-            raise LookupError(f"Không tìm thấy bạn đọc với mã '{normalized_id}'.")
-        if bool(existing["is_deleted"]):
-            raise ValueError(f"Bạn đọc '{normalized_id}' đã nằm trong thùng rác.")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            existing = conn.execute(
+                "SELECT member_id, is_deleted FROM members WHERE vn_lower(member_id) = vn_lower(?)",
+                (normalized_id,),
+            ).fetchone()
+            if existing is None:
+                raise LookupError(f"Không tìm thấy bạn đọc với mã '{normalized_id}'.")
+            canonical_id = str(existing["member_id"])
+            if bool(existing["is_deleted"]):
+                raise ValueError(f"Bạn đọc '{canonical_id}' đã nằm trong thùng rác.")
 
-        active_loans = conn.execute(
-            "SELECT COUNT(*) AS cnt FROM loans WHERE member_id = ? AND status = 'active'",
-            (normalized_id,),
-        ).fetchone()
-        if active_loans is not None and int(active_loans["cnt"]) > 0:
-            raise ValueError(
-                f"Không thể xóa bạn đọc '{normalized_id}' vì vẫn còn phiếu mượn chưa trả."
+            active_loans = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM loans WHERE member_id = ? AND status = 'active'",
+                (canonical_id,),
+            ).fetchone()
+            if active_loans is not None and int(active_loans["cnt"]) > 0:
+                raise ValueError(
+                    f"Không thể xóa bạn đọc '{canonical_id}' vì vẫn còn phiếu mượn chưa trả."
+                )
+
+            cursor = conn.execute(
+                "UPDATE members SET is_deleted = 1 WHERE member_id = ? AND is_deleted = 0",
+                (canonical_id,),
             )
-
-        conn.execute(
-            "UPDATE members SET is_deleted = 1 WHERE member_id = ?",
-            (normalized_id,),
-        )
-        conn.commit()
+            if cursor.rowcount != 1:
+                raise ValueError(f"Bạn đọc '{canonical_id}' đã nằm trong thùng rác.")
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
 
         row = conn.execute(
             "SELECT member_id, name, contact, is_deleted, 0 AS active_loans "
             "FROM members WHERE member_id = ?",
-            (normalized_id,),
+            (canonical_id,),
         ).fetchone()
 
     assert row is not None
@@ -249,20 +279,29 @@ def restore_member(member_id: str, *, db_path: Path | None = None) -> MemberOut:
     """Restore a soft-deleted member from trash."""
     normalized_id = member_id.strip()
     with get_connection(db_path) as conn:
-        existing = conn.execute(
-            "SELECT member_id, is_deleted FROM members WHERE member_id = ?",
-            (normalized_id,),
-        ).fetchone()
-        if existing is None:
-            raise LookupError(f"Không tìm thấy bạn đọc với mã '{normalized_id}'.")
-        if not bool(existing["is_deleted"]):
-            raise ValueError(f"Bạn đọc '{normalized_id}' hiện không nằm trong thùng rác.")
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            existing = conn.execute(
+                "SELECT member_id, is_deleted FROM members WHERE vn_lower(member_id) = vn_lower(?)",
+                (normalized_id,),
+            ).fetchone()
+            if existing is None:
+                raise LookupError(f"Không tìm thấy bạn đọc với mã '{normalized_id}'.")
+            canonical_id = str(existing["member_id"])
+            if not bool(existing["is_deleted"]):
+                raise ValueError(f"Bạn đọc '{canonical_id}' hiện không nằm trong thùng rác.")
 
-        conn.execute(
-            "UPDATE members SET is_deleted = 0 WHERE member_id = ?",
-            (normalized_id,),
-        )
-        conn.commit()
+            cursor = conn.execute(
+                "UPDATE members SET is_deleted = 0 WHERE member_id = ? AND is_deleted = 1",
+                (canonical_id,),
+            )
+            if cursor.rowcount != 1:
+                raise ValueError(f"Bạn đọc '{canonical_id}' hiện không nằm trong thùng rác.")
+            conn.commit()
+        except Exception:
+            if conn.in_transaction:
+                conn.rollback()
+            raise
 
         row = conn.execute(
             "SELECT m.member_id, m.name, m.contact, m.is_deleted, "
@@ -271,7 +310,7 @@ def restore_member(member_id: str, *, db_path: Path | None = None) -> MemberOut:
             "LEFT JOIN loans l ON l.member_id = m.member_id AND l.status = 'active' "
             "WHERE m.member_id = ? "
             "GROUP BY m.member_id, m.name, m.contact, m.is_deleted",
-            (normalized_id,),
+            (canonical_id,),
         ).fetchone()
 
     assert row is not None
@@ -288,11 +327,12 @@ def get_member_loans(
     normalized_id = member_id.strip()
     with get_connection(db_path) as conn:
         member_row = conn.execute(
-            "SELECT member_id FROM members WHERE member_id = ?",
+            "SELECT member_id FROM members WHERE vn_lower(member_id) = vn_lower(?)",
             (normalized_id,),
         ).fetchone()
         if member_row is None:
             raise LookupError(f"Không tìm thấy bạn đọc với mã '{normalized_id}'.")
+        canonical_id = str(member_row["member_id"])
 
         rows = conn.execute(
             "SELECT l.loan_id, l.book_id, l.member_id, l.borrow_date, l.due_date, "
@@ -303,7 +343,7 @@ def get_member_loans(
             "LEFT JOIN members m ON m.member_id = l.member_id "
             "WHERE l.member_id = ? "
             "ORDER BY l.borrow_date DESC, l.loan_id DESC",
-            (normalized_id,),
+            (canonical_id,),
         ).fetchall()
 
     return [enrich_loan_row(row, today=today) for row in rows]

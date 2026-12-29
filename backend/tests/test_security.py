@@ -22,7 +22,8 @@ from app import config  # noqa: E402
 from app.db import get_connection  # noqa: E402
 from app.deps import create_session_token, verify_session_token  # noqa: E402
 from app.main import app  # noqa: E402
-from app.services import otp_service  # noqa: E402
+from app.routers import auth as auth_router  # noqa: E402
+from app.services import mail_service, member_service, otp_service  # noqa: E402
 from init_db import init_database  # noqa: E402
 
 
@@ -321,6 +322,95 @@ class TestSecurityHardening(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(trash_list.status_code, 200)
             self.assertIn("OPT301", [b["book_id"] for b in trash_list.json()])
             self.assertEqual((await admin.get("/api/books/OPT301")).status_code, 200)
+
+    def test_fresh_seed_inventory_invariant(self) -> None:
+        with get_connection(self.db_path) as conn:
+            rows = conn.execute("SELECT book_id, total, available FROM books").fetchall()
+            loans_count = conn.execute("SELECT COUNT(*) FROM loans").fetchone()[0]
+        self.assertEqual(len(rows), 43)
+        self.assertEqual(loans_count, 0)
+        mismatches = [
+            (r["book_id"], r["total"], r["available"])
+            for r in rows
+            if int(r["total"]) != int(r["available"])
+        ]
+        self.assertEqual(mismatches, [])
+
+    def test_member_service_vn_lower_and_case_insensitive_id(self) -> None:
+        hits = member_service.list_members(q="NGUYỄN HOÀNG NAM", db_path=self.db_path)
+        self.assertEqual([m.member_id for m in hits], ["DG001"])
+
+        member = member_service.get_member("dg001", db_path=self.db_path)
+        self.assertEqual(member.member_id, "DG001")
+
+        loans = member_service.get_member_loans("dg001", db_path=self.db_path)
+        self.assertEqual(loans, [])
+
+    def test_mail_subject_strips_crlf_headers(self) -> None:
+        captured: dict[str, object] = {}
+
+        class FakeSMTP:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def starttls(self, context=None):
+                pass
+
+            def login(self, user, password):
+                pass
+
+            def send_message(self, msg):
+                captured["subject"] = msg["Subject"]
+
+        with mock.patch.dict(
+            os.environ,
+            {
+                "SMTP_USER": "sender@example.com",
+                "SMTP_PASSWORD": "app-password-test",
+                "SMTP_HOST": "smtp.example.com",
+                "SMTP_PORT": "587",
+            },
+            clear=False,
+        ), mock.patch("app.services.mail_service.smtplib.SMTP", FakeSMTP):
+            channel = mail_service.send_overdue_reminder_email(
+                to_email="reader@example.com",
+                member_name="Test Reader",
+                loan_id="L001",
+                book_title="Bad Title\r\nBcc: attacker@evil.example",
+                due_date="2026-01-01",
+                overdue_days=3,
+                estimated_fine=15000,
+            )
+        self.assertEqual(channel, "smtp")
+        subject = str(captured["subject"])
+        self.assertNotIn("\r", subject)
+        self.assertNotIn("\n", subject)
+
+    def test_client_ip_respects_trusted_proxy_count(self) -> None:
+        class FakeClient:
+            host = "10.0.0.1"
+
+        class FakeRequest:
+            def __init__(self, xff: str):
+                self.client = FakeClient()
+                self.headers = {"x-forwarded-for": xff} if xff else {}
+
+        with mock.patch.object(auth_router, "TRUSTED_PROXY_COUNT", 0):
+            self.assertEqual(auth_router._client_ip(FakeRequest("1.2.3.4, 5.6.7.8")), "10.0.0.1")
+
+        with mock.patch.object(auth_router, "TRUSTED_PROXY_COUNT", 1):
+            self.assertEqual(auth_router._client_ip(FakeRequest("9.9.9.9, 203.0.113.5")), "203.0.113.5")
+            self.assertEqual(auth_router._client_ip(FakeRequest("")), "10.0.0.1")
+
+        with mock.patch.object(auth_router, "TRUSTED_PROXY_COUNT", 2):
+            self.assertEqual(auth_router._client_ip(FakeRequest("1.1.1.1, 198.51.100.7, 203.0.113.5")), "198.51.100.7")
+            self.assertEqual(auth_router._client_ip(FakeRequest("198.51.100.7")), "10.0.0.1")
 
 
 if __name__ == "__main__":

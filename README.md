@@ -51,7 +51,7 @@ Project_Quan_Ly_Thu_vien/
 ```bash
 python backend/init_db.py
 ```
-Lệnh này tự tạo `data/library.db` gồm 4 bảng (`accounts`, `books`, `members`, `loans`) và dữ liệu mẫu ban đầu.
+Lệnh này tự tạo `data/library.db` gồm 7 bảng (`accounts`, `email_otps`, `otp_rate_limits`, `auth_rate_limits`, `books`, `members`, `loans`) và 43 môn học ngành Khoa học dữ liệu ứng dụng (ĐH FPT) mẫu.
 
 ---
 
