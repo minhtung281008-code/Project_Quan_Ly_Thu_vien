@@ -48,11 +48,12 @@ def list_my_loans(
 
     with get_connection(db_path) as conn:
         member_row = conn.execute(
-            "SELECT member_id FROM members WHERE member_id = ?",
+            "SELECT member_id FROM members WHERE vn_lower(member_id) = vn_lower(?)",
             (normalized_member_id,),
         ).fetchone()
         if member_row is None:
             raise LookupError(f"Không tìm thấy bạn đọc với mã '{normalized_member_id}'.")
+        canonical_member_id = str(member_row["member_id"])
 
         rows = conn.execute(
             "SELECT l.loan_id, l.book_id, l.member_id, l.borrow_date, l.due_date, "
@@ -63,7 +64,7 @@ def list_my_loans(
             "LEFT JOIN members m ON m.member_id = l.member_id "
             "WHERE l.member_id = ? "
             "ORDER BY l.borrow_date DESC, l.loan_id DESC",
-            (normalized_member_id,),
+            (canonical_member_id,),
         ).fetchall()
 
     return [enrich_loan_row(row, today=today) for row in rows]
@@ -91,29 +92,31 @@ def request_loan(
         conn.execute("BEGIN IMMEDIATE")
         try:
             member_row = conn.execute(
-                "SELECT member_id, name, is_deleted FROM members WHERE member_id = ?",
+                "SELECT member_id, name, is_deleted FROM members WHERE vn_lower(member_id) = vn_lower(?)",
                 (normalized_member_id,),
             ).fetchone()
             if member_row is None:
                 raise LookupError(f"Không tìm thấy bạn đọc với mã '{normalized_member_id}'.")
+            canonical_member_id = str(member_row["member_id"])
             if bool(member_row["is_deleted"]):
                 raise ValueError("Tài khoản bạn đọc đã bị tạm khóa, không thể đặt mượn sách.")
 
             book_row = conn.execute(
-                "SELECT book_id, title, available, is_deleted FROM books WHERE book_id = ?",
+                "SELECT book_id, title, available, is_deleted FROM books WHERE vn_lower(book_id) = vn_lower(?)",
                 (normalized_book_id,),
             ).fetchone()
             if book_row is None:
                 raise LookupError(f"Không tìm thấy sách với mã '{normalized_book_id}'.")
+            canonical_book_id = str(book_row["book_id"])
             if bool(book_row["is_deleted"]):
-                raise ValueError(f"Sách '{normalized_book_id}' hiện không khả dụng để đặt mượn.")
+                raise ValueError(f"Sách '{canonical_book_id}' hiện không khả dụng để đặt mượn.")
             if int(book_row["available"]) <= 0:
-                raise ValueError(f"Sách '{normalized_book_id}' hiện đã hết bản khả dụng.")
+                raise ValueError(f"Sách '{canonical_book_id}' hiện đã hết bản khả dụng.")
 
             quota_row = conn.execute(
                 "SELECT COUNT(*) AS cnt FROM loans "
                 "WHERE member_id = ? AND status IN ('active', 'pending')",
-                (normalized_member_id,),
+                (canonical_member_id,),
             ).fetchone()
             current_count = int(quota_row["cnt"]) if quota_row is not None else 0
             if current_count >= MAX_ACTIVE_LOANS:
@@ -128,8 +131,8 @@ def request_loan(
                 "VALUES (?, ?, ?, ?, ?, NULL, 0, 0, 'pending')",
                 (
                     loan_id,
-                    normalized_book_id,
-                    normalized_member_id,
+                    canonical_book_id,
+                    canonical_member_id,
                     borrow_day.isoformat(),
                     due_day.isoformat(),
                 ),

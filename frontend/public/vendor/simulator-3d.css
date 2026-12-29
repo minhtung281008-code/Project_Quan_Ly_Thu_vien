@@ -232,8 +232,8 @@
   .top-16 {
     top: calc(var(--spacing) * 16);
   }
-  .top-20 {
-    top: calc(var(--spacing) * 20);
+  .top-28 {
+    top: calc(var(--spacing) * 28);
   }
   .right-1\.5 {
     right: calc(var(--spacing) * 1.5);

@@ -19,7 +19,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app import config  # noqa: E402
-from app.db import get_connection  # noqa: E402
+from app.db import _CompatRow, _translate_sql_to_postgres, get_connection  # noqa: E402
 from app.deps import create_session_token, verify_session_token  # noqa: E402
 from app.main import app  # noqa: E402
 from app.routers import auth as auth_router  # noqa: E402
@@ -411,6 +411,51 @@ class TestSecurityHardening(unittest.IsolatedAsyncioTestCase):
         with mock.patch.object(auth_router, "TRUSTED_PROXY_COUNT", 2):
             self.assertEqual(auth_router._client_ip(FakeRequest("1.1.1.1, 198.51.100.7, 203.0.113.5")), "198.51.100.7")
             self.assertEqual(auth_router._client_ip(FakeRequest("198.51.100.7")), "10.0.0.1")
+
+    def test_postgres_sql_translator_and_compat_row(self) -> None:
+        # PRAGMA statements become no-ops
+        self.assertEqual(_translate_sql_to_postgres("PRAGMA foreign_keys = ON;"), (None, False, False))
+
+        # BEGIN IMMEDIATE translates to BEGIN flag
+        self.assertEqual(_translate_sql_to_postgres("BEGIN IMMEDIATE"), ("BEGIN", True, False))
+
+        # vn_lower, MIN(total, available + 1), ? -> %s, literal % -> %%, string literals preserved
+        sql, is_begin, ret_id = _translate_sql_to_postgres(
+            "UPDATE books SET available = MIN(total, available + 1) "
+            "WHERE vn_lower(book_id) = vn_lower(?) AND title LIKE '%?%'"
+        )
+        self.assertFalse(is_begin)
+        self.assertFalse(ret_id)
+        self.assertEqual(
+            sql,
+            "UPDATE books SET available = LEAST(total, available + 1) "
+            "WHERE LOWER(book_id) = LOWER(%s) AND title LIKE '%%?%%'",
+        )
+
+        # INSERT INTO accounts / email_otps append RETURNING id
+        ins_sql, _, wants_ret = _translate_sql_to_postgres(
+            "INSERT INTO accounts (username, password_hash) VALUES (?, ?)"
+        )
+        self.assertTrue(wants_ret)
+        self.assertEqual(
+            ins_sql,
+            "INSERT INTO accounts (username, password_hash) VALUES (%s, %s) RETURNING id",
+        )
+
+        # executemany disables RETURNING id
+        ins_many, _, wants_ret_many = _translate_sql_to_postgres(
+            "INSERT INTO email_otps (email, code_hash) VALUES (?, ?)",
+            allow_returning_id=False,
+        )
+        self.assertFalse(wants_ret_many)
+        self.assertNotIn("RETURNING", ins_many or "")
+
+        # _CompatRow supports both name and integer index lookup
+        row = _CompatRow({"id": 7, "username": "admin"})
+        self.assertEqual(row["username"], "admin")
+        self.assertEqual(row[0], 7)
+        self.assertEqual(row[1], "admin")
+        self.assertEqual(list(row.keys()), ["id", "username"])
 
 
 if __name__ == "__main__":

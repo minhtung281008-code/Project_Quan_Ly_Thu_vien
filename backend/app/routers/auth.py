@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
-from ..config import IS_PRODUCTION, JWT_EXPIRE_MINUTES, SESSION_COOKIE_NAME, TRUSTED_PROXY_COUNT
+from ..config import COOKIE_SECURE, JWT_EXPIRE_MINUTES, SESSION_COOKIE_NAME, TRUSTED_PROXY_COUNT
 from ..deps import SessionUser, create_session_token, require_user
 from ..schemas.auth import (
     AuthMessageResponse,
@@ -52,7 +52,7 @@ def _set_session_cookie(response: Response, user: AuthUserOut) -> None:
         value=token,
         httponly=True,
         samesite="lax",
-        secure=IS_PRODUCTION,
+        secure=COOKIE_SECURE,
         max_age=max(1, JWT_EXPIRE_MINUTES) * 60,
         path="/",
     )
@@ -63,7 +63,7 @@ def _clear_session_cookie(response: Response) -> None:
         key=SESSION_COOKIE_NAME,
         httponly=True,
         samesite="lax",
-        secure=IS_PRODUCTION,
+        secure=COOKIE_SECURE,
         path="/",
     )
 

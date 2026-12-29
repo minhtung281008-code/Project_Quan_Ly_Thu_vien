@@ -287,7 +287,7 @@
   </div>
 
   <!-- Thông báo nổi ngắn -->
-  <div id="toast-box" class="pointer-events-none fixed top-20 left-1/2 z-40 hidden -translate-x-1/2 rounded-xl border border-white/15 bg-[#1b1918]/90 px-4 py-2 text-xs font-medium text-[#f4f1ea] shadow-xl backdrop-blur-md"></div>
+  <div id="toast-box" class="pointer-events-none fixed top-28 left-1/2 z-40 hidden -translate-x-1/2 rounded-xl border border-white/15 bg-[#1b1918]/90 px-4 py-2 text-xs font-medium text-[#f4f1ea] shadow-xl backdrop-blur-md"></div>
 
   <script>
     // =========================================================================
@@ -1647,7 +1647,7 @@
       // Biển hiệu các kệ đồng bộ với 43 môn Khoa học dữ liệu ứng dụng (ĐH FPT)
       addSign('KỸ NĂNG & LÝ LUẬN · KỆ D', '#2e5c3e', 2.35, 0.26, 4.3, 2.3, -9.38, 0);
       addSign('HỌC MÁY & AI · TẦNG 1', '#1f5a73', 2.2, 0.28, -8.71, 6.52, -1.6, Math.PI / 2);
-      addSign('DỰ ÁN & KHỞI NGHIỆP · TẦNG 2', '#7a3b22', 2.45, 0.28, -7.35, 10.22, 7.6, Math.PI / 2);
+      addSign('DỰ ÁN & KHỞI NGHIỆP · TẦNG 2', '#7a3b22', 2.45, 0.28, -8.6, 10.25, 7.86, 0);
 
       addSign('LỐI THOÁT  EXIT ➜', '#15803d', 1.3, 0.3, 9.4, 2.8, 9.38, Math.PI);
       [[5.05, 1.0, -6.8], [10.5, 0.3, 9.25]].forEach(([x, y, z]) => {
@@ -4753,12 +4753,12 @@
 
     // ===== Sách thực tế: 43 môn Khoa học dữ liệu ứng dụng (ĐH FPT) + đồng bộ API =====
     const BOOK_SPOTS = [
-      { name: 'Kệ Nam A · Tầng G', nodeId: 'khu-doc', cat: 'Nền tảng CNTT & Lập trình', x: 1.2, y: 0, z: 8.98, h: 1.45, stand: [1.2, 7.8], yaw: Math.PI, axis: 'x', color: '#2c5f9e' },
-      { name: 'Kệ Nam B · Tầng G', nodeId: 'khu-doc', cat: 'Toán học & Thống kê Dữ liệu', x: 3.7, y: 0, z: 8.98, h: 1.45, stand: [3.7, 7.8], yaw: Math.PI, axis: 'x', color: '#c2522b' },
-      { name: 'Kệ Nam C · Tầng G', nodeId: 'khu-doc', cat: 'Cơ sở dữ liệu & Kỹ thuật dữ liệu', x: 6.2, y: 0, z: 8.98, h: 1.45, stand: [6.2, 7.8], yaw: Math.PI, axis: 'x', color: '#7a3b69' },
-      { name: 'Kệ Bắc (Kệ D) · Tầng G', nodeId: 'sanh-chinh', cat: 'Kỹ năng, Đạo đức & Lý luận chính trị', x: 4.3, y: 0, z: -8.73, h: 1.45, stand: [4.3, -7.8], yaw: 0, axis: 'x', color: '#2e7d46' },
-      { name: 'Khu AI · Tầng 1', nodeId: 'tang-1', cat: 'Học máy, Học sâu & Trí tuệ nhân tạo', x: -9.45, y: 4.13, z: -1.33, h: 1.1, stand: [-9.4, -0.6], yaw: 0, axis: 'x', color: '#1f7a8c' },
-      { name: 'Kệ Dự án · Tầng 2', nodeId: 'tang-2', cat: 'Dự án, Thực tập & Khởi nghiệp', x: -8.6, y: 8.13, z: 7.6, h: 1.45, stand: [-7.1, 7.6], yaw: Math.PI / 2, axis: 'z', color: '#b0872f' },
+      { name: 'Kệ Nam A · Tầng G', short: 'Kệ Nam A · CNTT', nodeId: 'khu-doc', cat: 'Nền tảng CNTT & Lập trình', x: 1.2, y: 0, z: 8.98, h: 1.45, stand: [1.2, 7.8], yaw: Math.PI, pitch: -0.1, axis: 'x', color: '#2c5f9e' },
+      { name: 'Kệ Nam B · Tầng G', short: 'Kệ Nam B · Toán', nodeId: 'khu-doc', cat: 'Toán học & Thống kê Dữ liệu', x: 3.7, y: 0, z: 8.98, h: 1.45, stand: [3.7, 7.8], yaw: Math.PI, pitch: -0.1, axis: 'x', color: '#c2522b' },
+      { name: 'Kệ Nam C · Tầng G', short: 'Kệ Nam C · CSDL', nodeId: 'khu-doc', cat: 'Cơ sở dữ liệu & Kỹ thuật dữ liệu', x: 6.2, y: 0, z: 8.98, h: 1.45, stand: [6.2, 7.8], yaw: Math.PI, pitch: -0.1, axis: 'x', color: '#7a3b69' },
+      { name: 'Kệ Bắc (Kệ D) · Tầng G', short: 'Kệ Bắc D · Kỹ năng', nodeId: 'sanh-chinh', cat: 'Kỹ năng, Đạo đức & Lý luận chính trị', x: 4.3, y: 0, z: -8.73, h: 1.45, stand: [4.3, -7.5], yaw: 0, pitch: -0.1, axis: 'x', color: '#2e7d46' },
+      { name: 'Khu AI · Tầng 1', short: 'Tầng 1 · AI', nodeId: 'tang-1', cat: 'Học máy, Học sâu & Trí tuệ nhân tạo', x: -9.45, y: 4.13, z: -1.33, h: 1.1, stand: [-9.35, -0.55], yaw: 0, pitch: -0.14, axis: 'x', color: '#1f7a8c' },
+      { name: 'Kệ Dự án · Tầng 2', short: 'Tầng 2 · Dự án', nodeId: 'tang-2', cat: 'Dự án, Thực tập & Khởi nghiệp', x: -8.6, y: 8.13, z: 7.82, h: 1.38, stand: [-8.6, 9.3], yaw: 0, pitch: -0.08, axis: 'x', color: '#b0872f' },
     ];
     const INITIAL_REAL_BOOKS_BY_CAT = {
   "Nền tảng CNTT & Lập trình": [
@@ -5164,7 +5164,9 @@
     const BOOKS = [];
     let heldBook = null, bookFx = null, bookModal = null, bookMeshes = [], booksReady = false;
     let activeCatalogFilter = null;
+    let activeCatalogSpot = 'ALL';
     let activeBookModalType = null;
+    let lastGuidedBookRef = null;
 
     function findSpotForCategory(category) {
       const lower = String(category || '').toLowerCase();
@@ -5290,7 +5292,11 @@
         if (hit && hit.distance < 6) showBook(hit.object.userData.book);
       });
       window.addEventListener('keydown', (e) => {
-        if (e.code === 'KeyB' && !e.repeat && !e.ctrlKey && !e.metaKey) showCatalog();
+        if (e.code === 'KeyB' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) showCatalog();
+        if (e.code === 'KeyG' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && (!bookModal || bookModal.hidden)) {
+          if (heldBook && atReturnDesk()) returnBook();
+          else if (!heldBook && guideBook && !guideBook.borrowed && nearPoint(guideBook.spot.stand[0], guideBook.spot.stand[1], guideBook.spot.y, 2.8)) takeBook(guideBook);
+        }
         if (e.code === 'Escape') {
           if (bookModal && !bookModal.hidden) {
             closeBooks();
@@ -5377,18 +5383,51 @@
 
     function buildBookModal() {
       const style = document.createElement('style');
-      style.textContent = `#book-modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);font:13px/1.6 Inter,sans-serif;color:#2b2622}
-#book-modal[hidden]{display:none}#book-modal .card{width:min(640px,94vw);max-height:86vh;overflow:auto;background:#fbf7ef;border-radius:14px;padding:16px}
-#book-modal button{margin:4px 6px 0 0;padding:6px 12px;border-radius:8px;background:#c96223;color:#fff;font-weight:600;cursor:pointer}#book-modal button:disabled{opacity:.4;cursor:default}
-#book-modal input{width:100%;padding:8px;border:1px solid #c9bda9;border-radius:8px;background:#fff;margin:8px 0}
-#book-modal .row{display:block;width:100%;text-align:left;background:#efe7d8;color:#2b2622;margin:5px 0;font-weight:400}
+      style.textContent = `#book-modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);font:13px/1.55 Inter,sans-serif;color:#2b2622;padding:12px}
+#book-modal[hidden]{display:none}#book-modal .card{width:min(720px,95vw);max-height:86vh;overflow:auto;background:#fbf7ef;border-radius:16px;padding:18px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+#book-modal button{margin:4px 6px 0 0;padding:6px 12px;border-radius:8px;background:#c96223;color:#fff;font-weight:600;cursor:pointer;border:0;font-size:12px;transition:background .15s,opacity .15s}
+#book-modal button:hover:not(:disabled){background:#ad4f17}
+#book-modal button:disabled{opacity:.42;cursor:default}
+#book-modal button.btn-sec{background:#efe7d8;color:#2b2622;border:1px solid #d5c8b3}
+#book-modal button.btn-sec:hover:not(:disabled){background:#e3d7c2}
+#book-modal button.btn-blue{background:#234b6e;color:#fff}
+#book-modal button.btn-blue:hover:not(:disabled){background:#1a3854}
+#book-modal input{width:100%;padding:9px 12px;border:1px solid #c9bda9;border-radius:10px;background:#fff;margin:8px 0;font:inherit;color:#1e1916}
+#book-modal .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+#book-modal .chip{margin:0;padding:4px 10px;border-radius:999px;background:#efe7d8;color:#463c33;border:1px solid #d5c8b3;font-size:11px;font-weight:600;cursor:pointer}
+#book-modal .chip.active{background:#6e2419;color:#fff;border-color:#6e2419}
+#book-modal .book-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;margin:5px 0;border-radius:10px;background:#f2ebdd;border:1px solid #e1d5c1;cursor:pointer}
+#book-modal .book-item:hover{background:#e9dec9;border-color:#c9b492}
+#book-modal .book-item-main{min-width:0;flex:1}
+#book-modal .book-item-title{font-weight:600;color:#1e1916;font-size:12.5px}
+#book-modal .book-item-meta{font-size:11px;color:#5c534c;margin-top:2px}
+#book-modal .book-item-actions{display:flex;gap:5px;flex-shrink:0}
+#book-modal .book-item-actions button{margin:0;padding:5px 9px;font-size:11px}
+#book-modal .help-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin:10px 0}
+#book-modal .help-box{background:#f2ebdd;border:1px solid #e1d5c1;border-radius:10px;padding:10px 12px;font-size:12px}
+#book-modal .help-box h4{margin:0 0 4px;font-size:12.5px;color:#6e2419;font-weight:700}
+#book-modal .help-zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:5px;margin-top:6px}
+#book-modal .help-zone{background:#fffdf7;border:1px solid #e1d5c1;border-radius:7px;padding:4px 8px;font-size:11px}
+#book-modal .kbd{display:inline-block;padding:1px 6px;border-radius:5px;background:#fff;border:1px solid #c9bda9;font-family:monospace;font-size:11px;font-weight:700;color:#1e1916}
+#book-modal .status-pill{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:600;margin:6px 0}
+#book-modal .status-ok{background:#e2f3ea;color:#1b5e4a}
+#book-modal .status-far{background:#fdeee2;color:#8a3d10}
+#book-modal .modal-footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid #e1d5c1}
 #book-modal .spread{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:2px;background:#8a6f52;padding:6px;border-radius:8px;perspective:900px;margin:8px 0}
 #book-modal .page{background:#fffdf7;padding:16px;min-height:200px;white-space:pre-line;transform-origin:left center}
-#book-modal .flip{animation:flip .45s ease-out}@keyframes flip{from{transform:rotateY(-85deg);opacity:.3}to{transform:none;opacity:1}}`;
+#book-modal .flip{animation:flip .45s ease-out}@keyframes flip{from{transform:rotateY(-85deg);opacity:.3}to{transform:none;opacity:1}}
+#guide-bar{position:fixed;left:50%;bottom:74px;transform:translateX(-50%);z-index:24;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;max-width:min(92vw,760px);padding:6px 12px;border-radius:12px;background:rgba(27,25,24,.92);border:1px solid rgba(255,255,255,.16);color:#f4f1ea;font:12px/1.4 Inter,sans-serif;text-align:center;pointer-events:auto;box-shadow:0 12px 28px rgba(0,0,0,.35);backdrop-filter:blur(8px)}
+#guide-bar .gb-btn{pointer-events:auto;cursor:pointer;padding:3px 9px;border-radius:7px;background:#e87a35;color:#fff;font:600 11px/1.4 Inter,sans-serif;border:0;white-space:nowrap}
+#guide-bar .gb-btn:hover{background:#d4651f}
+#guide-bar .gb-btn-sec{background:rgba(255,255,255,.15);color:#fff}
+#guide-bar .gb-btn-sec:hover{background:rgba(255,255,255,.25)}
+#guide-bar .gb-btn-ok{background:#1b7a52;color:#fff}
+#guide-bar .gb-btn-ok:hover{background:#156141}`;
       document.head.appendChild(style);
       bookModal = document.createElement('div');
       bookModal.id = 'book-modal';
       bookModal.hidden = true;
+      bookModal.addEventListener('click', (e) => { if (e.target === bookModal) closeBooks(); });
       bookModal.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') closeBooks(); });
       document.body.appendChild(bookModal);
     }
@@ -5401,6 +5440,7 @@
           else if (k === 'style') node.style.cssText = props[k];
           else if (k === 'disabled') node.disabled = Boolean(props[k]);
           else if (k === 'placeholder') node.placeholder = String(props[k]);
+          else if (k === 'title') node.title = String(props[k]);
           else if (k === 'type') node.type = String(props[k]);
         });
       }
@@ -5408,7 +5448,7 @@
       return node;
     }
 
-    function openModalCard(type) {
+    function openModalCard(type, footerExtras) {
       if (document.pointerLockElement) document.exitPointerLock();
       Object.keys(keysPressed).forEach((k) => { keysPressed[k] = false; });
       activeBookModalType = type;
@@ -5416,8 +5456,11 @@
       bookModal.textContent = '';
       const card = el('div', { className: 'card' });
       const body = el('div');
-      const footer = el('div');
-      const closeBtn = el('button', { type: 'button' }, 'Đóng');
+      const footer = el('div', { className: 'modal-footer' });
+      if (Array.isArray(footerExtras)) {
+        footerExtras.forEach((n) => footer.appendChild(n));
+      }
+      const closeBtn = el('button', { type: 'button', className: 'btn-sec' }, 'Đóng (Esc)');
       closeBtn.addEventListener('click', closeBooks);
       footer.appendChild(closeBtn);
       card.appendChild(body);
@@ -5435,48 +5478,89 @@
 
     function showCatalog() {
       const body = openModalCard('catalog');
-      body.appendChild(el('b', null, `TRA CỨU HỌC LIỆU (${BOOKS.length} môn Khoa học dữ liệu ứng dụng)`));
+      body.appendChild(el('b', { style: 'font-size:15px;display:block;color:#1e1916' }, `TRA CỨU HỌC LIỆU (${BOOKS.length} môn Khoa học dữ liệu ứng dụng)`));
       if (heldBook) {
-        const heldWrap = el('div', null, 'Đang cầm: ');
-        heldWrap.appendChild(el('b', null, `${heldBook.code} · ${heldBook.title}`));
+        const heldWrap = el('div', { style: 'margin:6px 0;padding:8px 10px;border-radius:9px;background:#e2f3ea;color:#1b5e4a;display:flex;flex-wrap:wrap;align-items:center;gap:6px' });
+        heldWrap.appendChild(el('span', null, `Đang cầm: ${heldBook.code} · ${heldBook.title}`));
+        const goRetBtn = el('button', { type: 'button', className: 'btn-blue' }, 'Tới quầy trả');
+        goRetBtn.addEventListener('click', () => goToReturnDesk());
         const readBtn = el('button', { type: 'button' }, 'Đọc');
         readBtn.addEventListener('click', () => readBook(heldBook));
-        const retBtn = el('button', { type: 'button' }, 'Trả sách');
+        const retBtn = el('button', { type: 'button', className: 'btn-sec', disabled: !atReturnDesk() }, atReturnDesk() ? 'Trả sách (G)' : 'Về quầy mới trả được');
         retBtn.addEventListener('click', returnBook);
-        heldWrap.appendChild(readBtn);
-        heldWrap.appendChild(retBtn);
+        [goRetBtn, readBtn, retBtn].forEach((n) => heldWrap.appendChild(n));
         body.appendChild(heldWrap);
       }
-      const input = el('input', { type: 'search', placeholder: 'Tìm mã môn (VD: AIL303m), tên sách, đơn vị biên soạn...' });
+      const input = el('input', { type: 'search', placeholder: 'Tìm mã môn (VD: PFP191, AIL303m, ADS490), tên môn, kệ sách...' });
+      const chipsWrap = el('div', { className: 'chips' });
       const list = el('div');
       body.appendChild(input);
+      body.appendChild(chipsWrap);
       body.appendChild(list);
+
+      const drawChips = () => {
+        chipsWrap.textContent = '';
+        const allChip = el('button', { type: 'button', className: `chip${activeCatalogSpot === 'ALL' ? ' active' : ''}` }, `Tất cả (${BOOKS.length})`);
+        allChip.addEventListener('click', () => { activeCatalogSpot = 'ALL'; drawChips(); render(); });
+        chipsWrap.appendChild(allChip);
+        BOOK_SPOTS.forEach((spot) => {
+          const count = BOOKS.filter((b) => b.spot === spot).length;
+          const chip = el('button', { type: 'button', className: `chip${activeCatalogSpot === spot.name ? ' active' : ''}` }, `${spot.short} (${count})`);
+          chip.addEventListener('click', () => { activeCatalogSpot = spot.name; drawChips(); render(); });
+          chipsWrap.appendChild(chip);
+        });
+      };
 
       const render = () => {
         const q = input.value.trim().toLowerCase();
         list.textContent = '';
-        BOOKS.filter((b) => `${b.code} ${b.title} ${b.author} ${b.rawCategory || b.cat} ${b.spot.name}`.toLowerCase().includes(q)).forEach((b) => {
-          const row = el('button', { type: 'button', className: 'row' },
-            `${b.code} · ${b.title} · ${b.spot.name} · ${b.available > 0 ? `Còn ${b.available}/${b.total} bản` : 'Tạm hết bản'}`
-          );
-          row.addEventListener('click', () => showBook(b));
-          list.appendChild(row);
+        const matches = BOOKS.filter((b) => {
+          if (activeCatalogSpot !== 'ALL' && b.spot.name !== activeCatalogSpot) return false;
+          return `${b.code} ${b.title} ${b.author} ${b.rawCategory || b.cat} ${b.spot.name}`.toLowerCase().includes(q);
         });
-        if (!list.children.length) list.textContent = 'Không tìm thấy sách phù hợp.';
+        matches.forEach((b) => {
+          const item = el('div', { className: 'book-item' });
+          const main = el('div', { className: 'book-item-main' });
+          main.appendChild(el('div', { className: 'book-item-title' }, `${b.code} · ${b.title}`));
+          main.appendChild(el('div', { className: 'book-item-meta' }, `${b.spot.name} · ${b.available > 0 ? `Còn ${b.available}/${b.total} bản` : 'Tạm hết bản'}`));
+          item.appendChild(main);
+
+          const actions = el('div', { className: 'book-item-actions' });
+          const goBtn = el('button', { type: 'button' }, 'Tới kệ ngay');
+          goBtn.title = 'Lướt thẳng tới kệ sách này';
+          goBtn.addEventListener('click', (e) => { e.stopPropagation(); goToBookShelf(b); });
+          const guideBtn = el('button', { type: 'button', className: 'btn-sec' }, 'Chỉ đường');
+          guideBtn.title = 'Bật Đi tự do & chỉ hướng đi bộ tới kệ';
+          guideBtn.addEventListener('click', (e) => { e.stopPropagation(); guideTo(b); });
+          actions.appendChild(goBtn);
+          actions.appendChild(guideBtn);
+          item.appendChild(actions);
+
+          item.addEventListener('click', () => showBook(b));
+          list.appendChild(item);
+        });
+        if (!matches.length) {
+          list.appendChild(el('div', { style: 'padding:14px;text-align:center;color:#5c534c' }, 'Không tìm thấy sách phù hợp. Thử đổi từ khóa hoặc chọn lại khu kệ.'));
+        }
       };
       activeCatalogFilter = render;
       input.addEventListener('input', render);
+      drawChips();
       render();
+      setTimeout(() => { try { input.focus(); } catch (_) {} }, 20);
     }
 
     function showBook(b) {
       const mine = heldBook === b;
+      const atShelf = nearPoint(b.spot.stand[0], b.spot.stand[1], b.spot.y, 2.8);
+      const dist = Math.round(Math.hypot(camera.position.x - b.spot.stand[0], camera.position.z - b.spot.stand[1]));
+      const sameFloor = Math.abs((camera.position.y - 1.65) - b.spot.y) <= 1.5;
+
       const body = openModalCard('detail');
-      body.appendChild(el('b', { style: 'font-size:16px;display:block' }, b.title));
-      const meta = el('div', { style: 'margin:6px 0 8px' });
+      body.appendChild(el('b', { style: 'font-size:16px;display:block;color:#1e1916' }, `${b.code} · ${b.title}`));
+      const meta = el('div', { style: 'margin:6px 0 6px;color:#3f3730' });
       [
-        `Mã môn: ${b.code} · Năm: ${b.year}`,
-        `Biên soạn: ${b.author}`,
+        `Biên soạn: ${b.author} · Năm: ${b.year}`,
         `Chuyên ngành: ${b.rawCategory || b.cat}`,
         `Vị trí kệ: ${b.spot.name}`,
         `Tình trạng kho: ${b.available}/${b.total} bản khả dụng${b.borrowed ? ' (tạm hết trên kệ)' : ''}`,
@@ -5486,18 +5570,33 @@
       });
       body.appendChild(meta);
 
-      const goBtn = el('button', { type: 'button' }, 'Chỉ đường');
+      const statusText = atShelf
+        ? '✅ Bạn đang đứng ngay tại kệ — có thể lấy sách ngay.'
+        : sameFloor
+          ? `📍 Bạn đang cách ${b.spot.name} khoảng ${dist} m (cùng tầng).`
+          : `📍 Sách ở ${floorName(b.spot.y)} (${b.spot.name}) — bấm "Tới kệ ngay" hoặc đi cầu thang.`;
+      body.appendChild(el('div', { className: `status-pill ${atShelf ? 'status-ok' : 'status-far'}` }, statusText));
+
+      const btnWrap = el('div', { style: 'margin-top:6px' });
+      const glideBtn = el('button', { type: 'button', className: 'btn-blue' }, 'Tới kệ ngay');
+      glideBtn.addEventListener('click', () => goToBookShelf(b));
+      const goBtn = el('button', { type: 'button', className: 'btn-sec' }, 'Chỉ đường đi bộ');
       goBtn.addEventListener('click', () => guideTo(b));
-      const takeBtn = el('button', { type: 'button', disabled: b.borrowed }, 'Lấy sách');
+      const takeBtn = el('button', {
+        type: 'button',
+        disabled: b.borrowed || !atShelf || (Boolean(heldBook) && !mine),
+        title: b.borrowed ? 'Sách tạm hết trên kệ' : heldBook ? 'Bạn đang cầm một cuốn khác' : !atShelf ? 'Hãy bấm "Tới kệ ngay" hoặc đi tới kệ trước' : 'Cầm cuốn sách này',
+      }, atShelf ? 'Lấy sách (G)' : 'Lấy sách (cần đứng tại kệ)');
       takeBtn.addEventListener('click', () => takeBook(b));
       const readBtn = el('button', { type: 'button', disabled: !mine }, 'Đọc');
       readBtn.addEventListener('click', () => readBook(b));
-      const retBtn = el('button', { type: 'button', disabled: !mine }, 'Trả sách');
+      const retBtn = el('button', { type: 'button', className: 'btn-sec', disabled: !mine || !atReturnDesk() }, 'Trả sách (G)');
       retBtn.addEventListener('click', returnBook);
-      const backBtn = el('button', { type: 'button' }, 'Danh mục');
+      const backBtn = el('button', { type: 'button', className: 'btn-sec' }, '← Danh mục');
       backBtn.addEventListener('click', showCatalog);
 
-      [goBtn, takeBtn, readBtn, retBtn, backBtn].forEach((btn) => body.appendChild(btn));
+      [glideBtn, goBtn, takeBtn, readBtn, retBtn, backBtn].forEach((btn) => btnWrap.appendChild(btn));
+      body.appendChild(btnWrap);
     }
 
     function readBook(b) {
@@ -5511,11 +5610,13 @@
       spread.appendChild(right);
       body.appendChild(spread);
 
-      const prevBtn = el('button', { type: 'button' }, 'Trang trước');
-      const nextBtn = el('button', { type: 'button' }, 'Lật trang');
-      const retBtn = el('button', { type: 'button' }, 'Trả sách');
+      const prevBtn = el('button', { type: 'button', className: 'btn-sec' }, '← Trang trước');
+      const nextBtn = el('button', { type: 'button' }, 'Lật trang →');
+      const goRetBtn = el('button', { type: 'button', className: 'btn-blue' }, 'Tới quầy trả');
+      const retBtn = el('button', { type: 'button', className: 'btn-sec', disabled: !atReturnDesk() }, 'Trả sách (G)');
       body.appendChild(prevBtn);
       body.appendChild(nextBtn);
+      body.appendChild(goRetBtn);
       body.appendChild(retBtn);
 
       const draw = () => {
@@ -5529,6 +5630,7 @@
       };
       prevBtn.addEventListener('click', () => { b.page = Math.max(0, b.page - 2); draw(); noise2(2600); });
       nextBtn.addEventListener('click', () => { b.page = Math.min(pages.length - 1, b.page + 2); draw(); noise2(2600); });
+      goRetBtn.addEventListener('click', () => goToReturnDesk());
       retBtn.addEventListener('click', returnBook);
       draw();
     }
@@ -5576,60 +5678,254 @@
       });
     }
 
-    // ===== Chỉ dẫn: hướng dẫn chung, chỉ đường tới kệ/quầy, phím M khóa chuột =====
-    const RETURN_DESK = { name: 'Quầy trả sách', x: -9.0, y: 0, z: -6.0 };
-    let guideBook = null, guideArrow = null, guideBar = null, guideTick = 0;
+    // ===== Chỉ dẫn: hướng dẫn sử dụng, đường dẫn 3D, lướt tới kệ & thanh tương tác =====
+    const RETURN_DESK = {
+      name: 'Quầy trả sách · Tầng G',
+      x: -9.0,
+      y: 0,
+      z: -6.0,
+      stand: [-7.8, -5.6],
+      yaw: Math.PI / 2,
+      pitch: -0.12,
+      nodeId: 'cua-vao',
+    };
+    let guideBook = null, guideArrow = null, guideRing = null, guideBeam = null, guideLine = null;
+    let guideBar = null, guideTextEl = null, guideActionsEl = null, guideTick = 0, lastGuideModeKey = '';
+    let guideLinePositions = null;
 
     const floorName = (y) => (y > 7 ? 'Tầng 2' : y > 2.5 ? 'Tầng 1' : 'Tầng G');
 
-    function atReturnDesk() { return nearPoint(RETURN_DESK.x, RETURN_DESK.z, RETURN_DESK.y, 2.8); }
+    function atReturnDesk() {
+      return nearPoint(RETURN_DESK.stand[0], RETURN_DESK.stand[1], RETURN_DESK.y, 2.8)
+        || nearPoint(RETURN_DESK.x, RETURN_DESK.z, RETURN_DESK.y, 2.8);
+    }
+
+    function glideToPoint(x, floorY, z, targetYawVal, targetPitchVal, locLabel, nodeId) {
+      hideHotspotPreview();
+      autoRotate = false;
+      followingAgent = null;
+      seat = null;
+      walkVelX = walkVelZ = 0;
+      if (document.pointerLockElement === renderer.domElement) {
+        try { document.exitPointerLock(); } catch (_) {}
+      }
+      if (nodeId && Object.hasOwn(NODES, nodeId)) {
+        currentNodeId = nodeId;
+        updateNodeButtons();
+        rebuildHotspotsForNode(nodeId);
+        if (window.parent && window.parent !== window) {
+          try { window.parent.postMessage({ type: 'LIBRAFLOW_NODE_CHANGED', nodeId }, '*'); } catch (_) {}
+        }
+      }
+      updateToggleStyles();
+
+      const lbl = document.getElementById('location-label');
+      const fl = document.getElementById('floor-badge');
+      if (lbl && locLabel) { lbl.textContent = locLabel; lastLocLabelText = locLabel; }
+      if (fl) fl.textContent = floorName(floorY);
+
+      let startYaw = yaw;
+      let deltaYaw = targetYawVal - startYaw;
+      while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
+      while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
+
+      glideState = {
+        startTime: performance.now(),
+        duration: 750,
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(x, floorY + 1.65, z),
+        startYaw,
+        endYaw: startYaw + deltaYaw,
+        startPitch: pitch,
+        endPitch: targetPitchVal,
+      };
+      guideTick = 0;
+    }
+
+    function goToBookShelf(b) {
+      if (!b || !b.spot) return;
+      guideBook = b;
+      closeBooks();
+      const s = b.spot;
+      glideToPoint(
+        s.stand[0],
+        s.y,
+        s.stand[1],
+        s.yaw ?? 0,
+        s.pitch ?? -0.1,
+        `Thư viện - ${floorName(s.y)} (${s.name})`,
+        s.nodeId
+      );
+      showToast(`Đang tới ${s.name} · Bấm "Lấy sách (G)" khi đến nơi`);
+    }
+
+    function goToReturnDesk() {
+      closeBooks();
+      glideToPoint(
+        RETURN_DESK.stand[0],
+        RETURN_DESK.y,
+        RETURN_DESK.stand[1],
+        RETURN_DESK.yaw,
+        RETURN_DESK.pitch,
+        'Thư viện - Tầng G (Quầy trả sách)',
+        RETURN_DESK.nodeId
+      );
+      showToast('Đang tới Quầy trả sách · Bấm "Trả sách (G)" để hoàn tất');
+    }
 
     function showHelp() {
-      const body = openModalCard('help');
-      body.appendChild(el('b', { style: 'font-size:16px;display:block;margin-bottom:8px' }, 'HƯỚNG DẪN SỬ DỤNG'));
-      const p1 = el('p', { style: 'margin:6px 0' });
-      p1.appendChild(el('b', null, 'Di chuyển: '));
-      p1.appendChild(document.createTextNode('bấm "Đi tự do", dùng W A S D, giữ Shift để chạy, rê chuột để nhìn.'));
-      p1.appendChild(document.createElement('br'));
-      p1.appendChild(el('b', null, 'Chuột: '));
-      p1.appendChild(document.createTextNode('Esc để thả chuột. Nhấn M (hoặc bấm vào màn hình) để khóa lại.'));
-      const p2 = el('p', { style: 'margin:6px 0' });
-      p2.appendChild(el('b', null, 'Tra cứu & lấy sách: '));
-      p2.appendChild(document.createTextNode('nhấn B để mở danh mục 43 môn Khoa học dữ liệu ứng dụng, chọn sách → "Chỉ đường", đi đến kệ rồi nhấn B → "Lấy sách".'));
-      p2.appendChild(document.createElement('br'));
-      p2.appendChild(el('b', null, 'Trả sách: '));
-      p2.appendChild(document.createTextNode('mang đến Quầy trả sách cạnh cửa vào ở Tầng G, nhấn B → "Trả sách".'));
-      const p3 = el('p', { style: 'margin:6px 0' });
-      p3.appendChild(el('b', null, 'Ngồi: '));
-      p3.appendChild(document.createTextNode('đến gần ghế trống, nhấn F. '));
-      p3.appendChild(el('b', null, 'Âm thanh: '));
-      p3.appendChild(document.createTextNode('bấm nút trong bảng bên trái. '));
-      p3.appendChild(el('b', null, 'Mở lại bảng này: '));
-      p3.appendChild(document.createTextNode('nhấn H.'));
-      body.appendChild(p1);
-      body.appendChild(p2);
-      body.appendChild(p3);
+      const openCatBtn = el('button', { type: 'button' }, '📚 Mở danh mục sách (B)');
+      openCatBtn.addEventListener('click', showCatalog);
+      const body = openModalCard('help', [openCatBtn]);
+
+      body.appendChild(el('b', { style: 'font-size:16px;display:block;color:#1e1916;margin-bottom:4px' }, 'HƯỚNG DẪN TÌM, CHỈ ĐƯỜNG & LẤY SÁCH'));
+      body.appendChild(el('div', { style: 'font-size:12px;color:#5c534c;margin-bottom:8px' }, 'Áp dụng cho toàn bộ 43 môn học ngành Khoa học dữ liệu ứng dụng (ĐH FPT) được đồng bộ trực tiếp với LibraFlow.'));
+
+      const grid = el('div', { className: 'help-grid' });
+      const addCard = (title, lines) => {
+        const box = el('div', { className: 'help-box' });
+        box.appendChild(el('h4', null, title));
+        lines.forEach((line, i) => {
+          if (i > 0) box.appendChild(document.createElement('br'));
+          box.appendChild(document.createTextNode(line));
+        });
+        grid.appendChild(box);
+      };
+      addCard('1. Tìm sách (Phím B)', [
+        'Nhấn B hoặc nút "📚 Sách (B)" bên trái để mở danh mục 43 môn.',
+        'Gõ mã môn (VD: PFP191, AIL303m, ADS490), tên môn hoặc bấm thẻ lọc theo từng khu kệ.',
+      ]);
+      addCard('2. Chỉ đường tới kệ', [
+        '• Nhanh nhất: bấm "Tới kệ ngay" để lướt thẳng đến đúng kệ, tự quay mặt về sách phát sáng.',
+        '• Tự đi bộ: bấm "Chỉ đường" để bật Đi tự do (W/A/S/D) và đi theo đường dẫn cam + mũi tên chỉ hướng.',
+      ]);
+      addCard('3. Lấy & đọc sách', [
+        'Khi đứng tại kệ, bấm "Lấy sách (G)" ngay trên thanh chỉ dẫn phía dưới (hoặc nhấn phím G / bấm trực tiếp gáy sách phát sáng).',
+        'Khi đang cầm sách, bấm "Đọc" để lật trang xem thông tin & gợi ý tự học.',
+      ]);
+      addCard('4. Trả sách', [
+        'Bấm "Tới quầy trả" trên thanh chỉ dẫn (hoặc tự đi tới Quầy trả sách cạnh cửa vào Tầng G).',
+        'Sau đó bấm "Trả sách (G)" để thủ thư nhận sách và cất về kệ.',
+      ]);
+      body.appendChild(grid);
+
+      const zoneBox = el('div', { className: 'help-box' });
+      zoneBox.appendChild(el('h4', null, 'Bản đồ 6 khu kệ (43 môn học ĐH FPT)'));
+      const zones = el('div', { className: 'help-zones' });
+      [
+        ['Kệ Nam A · Tầng G', 'Nền tảng CNTT & Lập trình (9 môn)'],
+        ['Kệ Nam B · Tầng G', 'Toán học & Thống kê Dữ liệu (6 môn)'],
+        ['Kệ Nam C · Tầng G', 'CSDL & Kỹ thuật dữ liệu (8 môn)'],
+        ['Kệ Bắc D · Tầng G', 'Kỹ năng, Đạo đức & Lý luận (6 môn)'],
+        ['Khu AI · Tầng 1', 'Học máy, Học sâu & AI (9 môn)'],
+        ['Kệ Dự án · Tầng 2', 'Dự án, Thực tập & Khởi nghiệp (5 môn)'],
+      ].forEach(([name, desc]) => {
+        const z = el('div', { className: 'help-zone' });
+        z.appendChild(el('b', null, `${name}: `));
+        z.appendChild(document.createTextNode(desc));
+        zones.appendChild(z);
+      });
+      zoneBox.appendChild(zones);
+      body.appendChild(zoneBox);
+
+      const keyBox = el('div', { className: 'help-box', style: 'margin-top:8px' });
+      keyBox.appendChild(el('h4', null, 'Phím tắt nhanh'));
+      const kList = [
+        ['B', 'Tìm sách'],
+        ['G', 'Lấy / Trả sách'],
+        ['W A S D', 'Di chuyển'],
+        ['Shift', 'Chạy nhanh'],
+        ['Q / E', 'Xoay trái / phải'],
+        ['F', 'Ngồi / Đứng'],
+        ['M', 'Khóa / Thả chuột'],
+        ['H', 'Hướng dẫn'],
+      ];
+      kList.forEach(([k, label], idx) => {
+        if (idx > 0) keyBox.appendChild(document.createTextNode('  ·  '));
+        keyBox.appendChild(el('span', { className: 'kbd' }, k));
+        keyBox.appendChild(document.createTextNode(` ${label}`));
+      });
+      body.appendChild(keyBox);
+    }
+
+    function computeNextWaypoint(target) {
+      const floorY = camera.position.y - 1.65;
+      if (Math.abs(floorY - target.y) <= 1.5) {
+        return { x: target.x, y: target.y, z: target.z, isStair: false };
+      }
+      const goingUp = target.y > floorY;
+      if (floorY < 2.5) {
+        return { x: -5.4, y: 0, z: 2.0, isStair: true, stairLabel: 'cầu thang lên Tầng 1' };
+      }
+      if (floorY > 6.5) {
+        return { x: -5.4, y: 8.13, z: 17.5, isStair: true, stairLabel: 'cầu thang xuống Tầng 1' };
+      }
+      return goingUp
+        ? { x: -5.4, y: 4.13, z: 11.3, isStair: true, stairLabel: 'cầu thang lên Tầng 2' }
+        : { x: -5.4, y: 4.13, z: 8.45, isStair: true, stairLabel: 'cầu thang xuống Tầng G' };
+    }
+
+    function relativeDirectionLabel(tx, tz) {
+      const dx = tx - camera.position.x;
+      const dz = tz - camera.position.z;
+      const wantYaw = Math.atan2(-dx, -dz);
+      let diff = wantYaw - yaw;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      const abs = Math.abs(diff);
+      if (abs < 0.42) return '⬆ Thẳng phía trước';
+      if (abs > 2.35) return '↩ Phía sau';
+      return diff > 0 ? '⬅ Quay trái' : '➡ Quay phải';
     }
 
     function guideTo(b) {
+      if (!b || !b.spot) return;
       guideBook = b;
       closeBooks();
-      showToast(`Đi theo mũi tên đến ${b.spot.name}. Nhấn M để khóa chuột`);
+      autoRotate = false;
+      followingAgent = null;
+      seat = null;
+      glideState = null;
+      freeWalk = true;
+      walkPlayerY = getWalkSurfaceY(camera.position.x, camera.position.z, camera.position.y - 1.65);
+      camera.position.y = walkPlayerY + 1.65;
+      if (!canWalkAt(camera.position.x, camera.position.z, walkPlayerY)) {
+        const safe = NODES[currentNodeId]?.pos;
+        if (safe) {
+          camera.position.set(safe.x, safe.y, safe.z);
+          walkPlayerY = safe.y - 1.65;
+        }
+      }
+      updateToggleStyles();
+
+      const wp = computeNextWaypoint({ x: b.spot.stand[0], y: b.spot.y, z: b.spot.stand[1] });
+      const wantYaw = Math.atan2(-(wp.x - camera.position.x), -(wp.z - camera.position.z));
+      let delta = wantYaw - yaw;
+      while (delta > Math.PI) delta -= Math.PI * 2;
+      while (delta < -Math.PI) delta += Math.PI * 2;
+      targetYaw = yaw + delta;
+      targetPitch = -0.06;
+      guideTick = 0;
+      showToast(
+        wp.isStair
+          ? `Đã bật Đi tự do · Đi theo đường dẫn cam tới ${wp.stairLabel} (hoặc bấm "Tới kệ ngay")`
+          : `Đã bật Đi tự do · Đi theo đường dẫn cam tới ${b.spot.name}`
+      );
     }
 
     // Nút thu gọn/mở cho từng bảng trên màn hình
-    function makeCollapsible(el, label) {
-      if (!el || el.querySelector(':scope > .min-btn')) return;
+    function makeCollapsible(elNode, label) {
+      if (!elNode || elNode.querySelector(':scope > .min-btn')) return;
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'min-btn';
       const draw = () => {
-        const min = el.classList.contains('is-min');
+        const min = elNode.classList.contains('is-min');
         b.textContent = min ? `▸ ${label}` : '−';
         b.title = `${min ? 'Mở' : 'Thu gọn'}: ${label}`;
       };
-      b.addEventListener('click', (e) => { e.stopPropagation(); el.classList.toggle('is-min'); draw(); b.blur(); });
-      el.prepend(b);
+      b.addEventListener('click', (e) => { e.stopPropagation(); elNode.classList.toggle('is-min'); draw(); b.blur(); });
+      elNode.prepend(b);
       draw();
     }
 
@@ -5652,21 +5948,55 @@
         [extraUi?.box, 'Theo dõi & tiện ích'],
         [guideBar, 'Chỉ dẫn'],
         [bar, 'Thanh điểm đến'],
-      ].forEach(([el, label]) => makeCollapsible(el, label));
+      ].forEach(([node, label]) => makeCollapsible(node, label));
     }
 
     function initGuide() {
-      guideArrow = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.5, 4), new THREE.MeshBasicMaterial({ color: 0xff7a1a, depthTest: false, transparent: true, opacity: 0.85 }));
+      guideArrow = new THREE.Mesh(
+        new THREE.ConeGeometry(0.24, 0.52, 4),
+        new THREE.MeshBasicMaterial({ color: 0xff7a1a, depthTest: false, transparent: true, opacity: 0.9 })
+      );
       guideArrow.rotation.x = Math.PI;
       guideArrow.renderOrder = 999;
       guideArrow.visible = false;
       scene.add(guideArrow);
+
+      guideRing = new THREE.Mesh(
+        new THREE.RingGeometry(0.38, 0.54, 32),
+        new THREE.MeshBasicMaterial({ color: 0xff7a1a, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+      );
+      guideRing.rotation.x = -Math.PI / 2;
+      guideRing.visible = false;
+      scene.add(guideRing);
+
+      guideBeam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.28, 2.2, 16, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xff8a30, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
+      );
+      guideBeam.visible = false;
+      scene.add(guideBeam);
+
+      guideLinePositions = new Float32Array(6);
+      const lineGeom = new THREE.BufferGeometry();
+      lineGeom.setAttribute('position', new THREE.BufferAttribute(guideLinePositions, 3));
+      guideLine = new THREE.Line(
+        lineGeom,
+        new THREE.LineBasicMaterial({ color: 0xff8a30, transparent: true, opacity: 0.9, depthTest: false })
+      );
+      guideLine.renderOrder = 998;
+      guideLine.visible = false;
+      scene.add(guideLine);
+
       guideBar = document.createElement('div');
-      guideBar.style.cssText = 'position:fixed;left:50%;bottom:78px;transform:translateX(-50%);z-index:24;max-width:60vw;padding:6px 14px;border-radius:10px;background:rgba(27,25,24,.88);color:#fff;font:12px/1.5 Inter,sans-serif;text-align:center;pointer-events:none';
-      const guideText = document.createElement('span');
-      guideBar.appendChild(guideText);
+      guideBar.id = 'guide-bar';
+      guideTextEl = document.createElement('span');
+      guideActionsEl = document.createElement('div');
+      guideActionsEl.style.cssText = 'display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px';
+      guideBar.appendChild(guideTextEl);
+      guideBar.appendChild(guideActionsEl);
       document.body.appendChild(guideBar);
       setupCollapsibles();
+
       window.addEventListener('keydown', (e) => {
         if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.code === 'KeyH') showHelp();
@@ -5674,32 +6004,140 @@
           if (isPointerLocked) document.exitPointerLock();
           else { closeBooks(); requestLook(renderer.domElement); }
         }
-        // Trình duyệt không cho phím Esc khóa lại chuột, nên chỉ nhắc người dùng
         if (e.code === 'Escape' && freeWalk && !isPointerLocked) showToast('Nhấn M hoặc bấm vào màn hình để khóa chuột lại');
+      });
+    }
+
+    function setGuideButtons(modeKey, specs) {
+      if (modeKey === lastGuideModeKey) return;
+      lastGuideModeKey = modeKey;
+      guideActionsEl.textContent = '';
+      specs.forEach(({ label, cls, fn }) => {
+        const b = el('button', { type: 'button', className: `gb-btn${cls ? ` ${cls}` : ''}` }, label);
+        b.addEventListener('click', (e) => { e.stopPropagation(); fn(); b.blur(); });
+        guideActionsEl.appendChild(b);
       });
     }
 
     function updateGuide(now) {
       if (!guideBar) initGuide();
-      const target = heldBook ? RETURN_DESK : guideBook && !guideBook.borrowed
-        ? { name: guideBook.spot.name, x: guideBook.spot.stand[0], y: guideBook.spot.y, z: guideBook.spot.stand[1] } : null;
-      guideArrow.visible = !!target;
-      if (target) {
-        guideArrow.position.set(target.x, target.y + 2.45 + Math.sin(now * 0.005) * 0.12, target.z);
-        guideArrow.rotation.y = now * 0.002;
+
+      // Khôi phục độ sáng sách cũ khi đổi mục tiêu chỉ đường
+      if (lastGuidedBookRef && lastGuidedBookRef !== guideBook) {
+        if (lastGuidedBookRef.mesh?.material) lastGuidedBookRef.mesh.material.emissiveIntensity = 0.22;
+        if (lastGuidedBookRef !== heldBook && (!bookFx || bookFx.b !== lastGuidedBookRef)) {
+          lastGuidedBookRef.mesh.position.copy(lastGuidedBookRef.home);
+        }
+        lastGuidedBookRef = null;
       }
-      if (now - guideTick < 300) return;
+
+      const target = heldBook
+        ? { name: RETURN_DESK.name, x: RETURN_DESK.stand[0], y: RETURN_DESK.y, z: RETURN_DESK.stand[1], isReturn: true }
+        : guideBook && !guideBook.borrowed
+          ? { name: guideBook.spot.name, x: guideBook.spot.stand[0], y: guideBook.spot.y, z: guideBook.spot.stand[1], isReturn: false }
+          : null;
+
+      // Hiệu ứng phát sáng nổi bật đúng cuốn sách đang chỉ đường
+      if (!heldBook && guideBook && !guideBook.borrowed && guideBook.mesh) {
+        lastGuidedBookRef = guideBook;
+        guideBook.mesh.material.emissiveIntensity = 0.58 + Math.sin(now * 0.008) * 0.34;
+        if (!bookFx || bookFx.b !== guideBook) {
+          guideBook.mesh.position.y = guideBook.home.y + Math.sin(now * 0.006) * 0.05;
+        }
+      }
+
+      const distNow = target ? Math.hypot(camera.position.x - target.x, camera.position.z - target.z) : 999;
+      const arrivedNow = target ? (target.isReturn ? atReturnDesk() : nearPoint(target.x, target.z, target.y, 2.8)) : false;
+      guideArrow.visible = !!target && !arrivedNow;
+      guideRing.visible = !!target && !arrivedNow;
+      guideBeam.visible = !!target && !arrivedNow && distNow > 1.8;
+      if (target && !arrivedNow) {
+        const pulse = 1 + Math.sin(now * 0.005) * 0.14;
+        guideArrow.position.set(target.x, target.y + 2.38 + Math.sin(now * 0.005) * 0.12, target.z);
+        guideArrow.rotation.y = now * 0.0025;
+        guideRing.position.set(target.x, target.y + 0.04, target.z);
+        guideRing.scale.setScalar(pulse);
+        guideBeam.position.set(target.x, target.y + 1.12, target.z);
+
+        const wp = computeNextWaypoint(target);
+        const startDist = 0.9;
+        const fx = -Math.sin(yaw);
+        const fz = -Math.cos(yaw);
+        const distToWp = Math.hypot(wp.x - camera.position.x, wp.z - camera.position.z);
+        if (distToWp > 1.35 || wp.isStair) {
+          guideLine.visible = true;
+          guideLinePositions[0] = camera.position.x + fx * startDist;
+          guideLinePositions[1] = camera.position.y - 1.3;
+          guideLinePositions[2] = camera.position.z + fz * startDist;
+          guideLinePositions[3] = wp.x;
+          guideLinePositions[4] = wp.y + 0.2;
+          guideLinePositions[5] = wp.z;
+          guideLine.geometry.attributes.position.needsUpdate = true;
+        } else {
+          guideLine.visible = false;
+        }
+      } else {
+        guideLine.visible = false;
+      }
+
+      if (now - guideTick < 260) return;
       guideTick = now;
-      let text = 'Nhấn H xem hướng dẫn · B tìm sách';
-      if (target) {
-        const floorY = camera.position.y - 1.65;
-        const dist = Math.hypot(camera.position.x - target.x, camera.position.z - target.z);
-        const what = heldBook ? `Trả "${heldBook.title}"` : `Lấy "${guideBook.title}"`;
-        if (Math.abs(floorY - target.y) > 1.5) text = `${what}: đi cầu thang ${target.y > floorY ? 'lên' : 'xuống'} ${floorName(target.y)} (${target.name})`;
-        else if (dist > 2.3) text = `${what}: đến ${target.name}, còn khoảng ${Math.round(dist)} m`;
-        else text = `Đã đến ${target.name}. Nhấn B rồi bấm "${heldBook ? 'Trả sách' : 'Lấy sách'}"`;
+
+      if (!target) {
+        guideTextEl.textContent = 'Tìm sách (B) · Hướng dẫn (H)';
+        setGuideButtons('idle', [
+          { label: '📚 Tìm sách (B)', cls: '', fn: showCatalog },
+          { label: '❓ Hướng dẫn', cls: 'gb-btn-sec', fn: showHelp },
+        ]);
+        return;
       }
-      guideBar.querySelector('span').textContent = text;
+
+      const floorY = camera.position.y - 1.65;
+      const dist = Math.hypot(camera.position.x - target.x, camera.position.z - target.z);
+      const arrived = target.isReturn ? atReturnDesk() : nearPoint(target.x, target.z, target.y, 2.8);
+
+      if (target.isReturn) {
+        const what = `Đang cầm ${heldBook.code}`;
+        if (arrived) {
+          guideTextEl.textContent = `${what} · Đã đến Quầy trả sách`;
+          setGuideButtons('ret-arrived', [
+            { label: 'Trả sách (G)', cls: 'gb-btn-ok', fn: returnBook },
+            { label: 'Đọc', cls: 'gb-btn-sec', fn: () => readBook(heldBook) },
+          ]);
+        } else {
+          const wp = computeNextWaypoint(target);
+          const dir = relativeDirectionLabel(wp.x, wp.z);
+          guideTextEl.textContent = wp.isStair
+            ? `${what} · ${dir} tới ${wp.stairLabel} để trả tại Tầng G`
+            : `${what} · ${dir} · Quầy trả còn ~${Math.round(dist)} m`;
+          setGuideButtons('ret-far', [
+            { label: 'Tới quầy trả', cls: '', fn: goToReturnDesk },
+            { label: 'Đọc', cls: 'gb-btn-sec', fn: () => readBook(heldBook) },
+          ]);
+        }
+        return;
+      }
+
+      const what = `${guideBook.code}`;
+      if (arrived) {
+        guideTextEl.textContent = `Đã đến ${target.name} · ${what} (${guideBook.title})`;
+        setGuideButtons(`book-arrived-${what}`, [
+          { label: 'Lấy sách (G)', cls: 'gb-btn-ok', fn: () => takeBook(guideBook) },
+          { label: 'Chi tiết', cls: 'gb-btn-sec', fn: () => showBook(guideBook) },
+          { label: '✕', cls: 'gb-btn-sec', fn: () => { guideBook = null; guideTick = 0; } },
+        ]);
+      } else {
+        const wp = computeNextWaypoint(target);
+        const dir = relativeDirectionLabel(wp.x, wp.z);
+        guideTextEl.textContent = wp.isStair
+          ? `Tìm ${what} · ${dir} tới ${wp.stairLabel} (${target.name})`
+          : `Tìm ${what} · ${dir} · ${target.name} (~${Math.round(dist)} m)`;
+        setGuideButtons(`book-far-${what}`, [
+          { label: 'Tới kệ ngay', cls: '', fn: () => goToBookShelf(guideBook) },
+          { label: 'Chi tiết', cls: 'gb-btn-sec', fn: () => showBook(guideBook) },
+          { label: '✕', cls: 'gb-btn-sec', fn: () => { guideBook = null; guideTick = 0; } },
+        ]);
+      }
     }
 
     function animate(now) {
@@ -5958,10 +6396,12 @@
               if (book) {
                 guideBook = book;
                 closeBooks();
-                if (msg.goToShelf !== false && book.spot.nodeId && Object.hasOwn(NODES, book.spot.nodeId)) {
-                  goToNode(book.spot.nodeId, true);
+                if (msg.goToShelf !== false) {
+                  goToBookShelf(book);
+                } else {
+                  guideTick = 0;
+                  showToast(`Định vị ${book.code}: ${book.spot.name} (bấm "Tới kệ ngay" trên thanh chỉ dẫn)`);
                 }
-                showToast(`Định vị ${book.code}: ${book.spot.name} (nhấn B để xem chi tiết)`);
               }
             }
           }

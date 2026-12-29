@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Bell, Plus, Search, ShieldAlert } from "lucide-react";
 import { getStats } from "@/lib/api";
 import { useAuth } from "@/components/providers/AuthProvider";
@@ -16,9 +16,12 @@ export default function AdminLayout({
 }) {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [quickSearch, setQuickSearch] = useState("");
-  const [alertCount, setAlertCount] = useState(0);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [overdueCount, setOverdueCount] = useState(0);
+  const alertCount = pendingCount + overdueCount;
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -32,22 +35,27 @@ export default function AdminLayout({
     return () => window.removeEventListener("keydown", handleKey);
   }, []);
 
-  useEffect(() => {
+  const refreshAlerts = useCallback(() => {
     if (!user || user.role !== "librarian") return;
-    let cancelled = false;
     void getStats()
       .then((stats) => {
-        if (!cancelled) {
-          setAlertCount((stats.pending_loans || 0) + (stats.overdue_loans || 0));
-        }
+        setPendingCount(stats.pending_loans || 0);
+        setOverdueCount(stats.overdue_loans || 0);
       })
       .catch(() => {
-        // Keep badge hidden if stats fetch fails
+        // Keep current badges if stats fetch fails
       });
-    return () => {
-      cancelled = true;
-    };
   }, [user]);
+
+  useEffect(() => {
+    refreshAlerts();
+  }, [refreshAlerts, pathname]);
+
+  useEffect(() => {
+    const onLoansChanged = () => refreshAlerts();
+    window.addEventListener("libraflow:loans-changed", onLoansChanged);
+    return () => window.removeEventListener("libraflow:loans-changed", onLoansChanged);
+  }, [refreshAlerts]);
 
   if (loading) {
     return (
@@ -138,20 +146,27 @@ export default function AdminLayout({
 
           <div className="flex items-center gap-2.5">
             <Link
-              href="/admin/loans"
+              href={pendingCount > 0 ? "/admin/loans?status=pending" : "/admin/loans"}
+              title={
+                alertCount > 0
+                  ? `${pendingCount} chờ duyệt · ${overdueCount} quá hạn`
+                  : "Xem phiếu mượn"
+              }
               aria-label={
                 alertCount > 0
-                  ? `Có ${alertCount} phiếu chờ duyệt hoặc quá hạn`
+                  ? `Có ${pendingCount} phiếu chờ duyệt và ${overdueCount} phiếu quá hạn`
                   : "Xem phiếu mượn"
               }
               className="relative inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#E2D9CE] bg-white text-[#1E1916] transition-colors hover:bg-[#F3EFE9]"
             >
               <Bell className="h-4 w-4" aria-hidden="true" />
               {alertCount > 0 ? (
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#6E2419]" />
+                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#6E2419] px-1 text-[10px] font-bold text-white">
+                  {alertCount > 99 ? "99+" : alertCount}
+                </span>
               ) : null}
             </Link>
-            <Link href="/admin/loans">
+            <Link href="/admin/loans?new=1">
               <Button variant="primary" icon={<Plus className="h-4 w-4" />}>
                 Ghi nhận mượn sách
               </Button>

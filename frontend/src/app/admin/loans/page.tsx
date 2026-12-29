@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeftRight,
   CalendarClock,
@@ -56,11 +57,27 @@ const LOAN_TABS: Array<{ key: LoanFilterStatus; label: string }> = [
   { key: "returned", label: "Đã trả" },
 ];
 
-export default function AdminLoansPage() {
-  const toast = useToast();
+const VALID_LOAN_STATUS_FILTERS = new Set<LoanFilterStatus>([
+  "all",
+  "pending",
+  "active",
+  "overdue",
+  "returned",
+]);
 
-  const [statusFilter, setStatusFilter] = useState<LoanFilterStatus>("all");
+function AdminLoansContent() {
+  const toast = useToast();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const rawStatus = searchParams.get("status");
+  const initialStatus: LoanFilterStatus =
+    rawStatus && VALID_LOAN_STATUS_FILTERS.has(rawStatus as LoanFilterStatus)
+      ? (rawStatus as LoanFilterStatus)
+      : "all";
+
+  const [statusFilter, setStatusFilter] = useState<LoanFilterStatus>(initialStatus);
   const [loans, setLoans] = useState<LoanRecord[]>([]);
+  const [totalPendingCount, setTotalPendingCount] = useState<number>(0);
   const [totalOverdueCount, setTotalOverdueCount] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [busyLoanId, setBusyLoanId] = useState<string | null>(null);
@@ -96,8 +113,10 @@ export default function AdminLoansPage() {
       ]);
       setLoans(data);
       if (statsData) {
+        setTotalPendingCount(statsData.pending_loans);
         setTotalOverdueCount(statsData.overdue_loans);
       } else {
+        setTotalPendingCount(data.filter((l) => l.status === "pending").length);
         setTotalOverdueCount(data.filter((l) => isLoanOverdue(l)).length);
       }
     } catch (err) {
@@ -111,11 +130,22 @@ export default function AdminLoansPage() {
     }
   }, [statusFilter, toast]);
 
+  const notifyLoansChanged = () => {
+    window.dispatchEvent(new Event("libraflow:loans-changed"));
+  };
+
   useEffect(() => {
     void loadLoans();
   }, [loadLoans]);
 
-  const openDirectBorrowModal = async () => {
+  useEffect(() => {
+    const paramStatus = searchParams.get("status");
+    if (paramStatus && VALID_LOAN_STATUS_FILTERS.has(paramStatus as LoanFilterStatus)) {
+      setStatusFilter(paramStatus as LoanFilterStatus);
+    }
+  }, [searchParams]);
+
+  const openDirectBorrowModal = useCallback(async () => {
     setCreateError(null);
     setBorrowDate(getLocalTodayIso());
     setCreateOpen(true);
@@ -135,7 +165,19 @@ export default function AdminLoansPage() {
           : "Không thể tải danh sách sách / bạn đọc khả dụng.";
       setCreateError(msg);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    if (searchParams.get("new") === "1") {
+      void openDirectBorrowModal();
+      const statusParam = searchParams.get("status");
+      router.replace(
+        statusParam && VALID_LOAN_STATUS_FILTERS.has(statusParam as LoanFilterStatus)
+          ? `/admin/loans?status=${encodeURIComponent(statusParam)}`
+          : "/admin/loans"
+      );
+    }
+  }, [searchParams, openDirectBorrowModal, router]);
 
   const handleDirectBorrow = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -158,6 +200,7 @@ export default function AdminLoansPage() {
       );
       setCreateOpen(false);
       await loadLoans();
+      notifyLoansChanged();
     } catch (err) {
       const msg =
         err instanceof ApiError ? err.detail : "Không thể tạo phiếu mượn.";
@@ -250,6 +293,7 @@ export default function AdminLoansPage() {
       );
       setReturnTarget(null);
       await loadLoans();
+      notifyLoansChanged();
     } catch (err) {
       const msg =
         err instanceof ApiError ? err.detail : "Không thể chấm dứt hạn / trả sách.";
@@ -273,6 +317,7 @@ export default function AdminLoansPage() {
         buildDescription ? buildDescription(updated) : `Đã cập nhật phiếu ${loanId}.`
       );
       await loadLoans();
+      notifyLoansChanged();
     } catch (err) {
       const msg =
         err instanceof ApiError ? err.detail : "Thao tác không thành công.";
@@ -327,20 +372,39 @@ export default function AdminLoansPage() {
 
       {/* Filter Tabs */}
       <div className="flex w-fit flex-wrap gap-1.5 rounded-md bg-[#F3EFE9] p-1">
-        {LOAN_TABS.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => setStatusFilter(tab.key)}
-            className={`min-h-[40px] cursor-pointer rounded-md px-4 py-1.5 text-sm font-semibold transition-colors ${
-              statusFilter === tab.key
-                ? "bg-white text-[#6E2419] shadow-xs"
-                : "text-[#5C534C] hover:text-[#1E1916]"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+        {LOAN_TABS.map((tab) => {
+          const badgeCount =
+            tab.key === "pending"
+              ? totalPendingCount
+              : tab.key === "overdue"
+                ? totalOverdueCount
+                : 0;
+          return (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setStatusFilter(tab.key)}
+              className={`inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-semibold transition-colors ${
+                statusFilter === tab.key
+                  ? "bg-white text-[#6E2419] shadow-xs"
+                  : "text-[#5C534C] hover:text-[#1E1916]"
+              }`}
+            >
+              <span>{tab.label}</span>
+              {badgeCount > 0 ? (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${
+                    tab.key === "overdue"
+                      ? "bg-[#FDECEB] text-[#B42318]"
+                      : "bg-[#6E2419] text-white"
+                  }`}
+                >
+                  {badgeCount}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
       </div>
 
       {/* Loans Table */}
@@ -801,5 +865,20 @@ export default function AdminLoansPage() {
         ) : null}
       </Modal>
     </div>
+  );
+}
+
+export default function AdminLoansPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="space-y-4">
+          <div className="h-12 w-64 animate-pulse rounded-md bg-[#EAE3D9]" />
+          <div className="h-64 animate-pulse rounded-lg border border-[#E2D9CE] bg-white" />
+        </div>
+      }
+    >
+      <AdminLoansContent />
+    </Suspense>
   );
 }

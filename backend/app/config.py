@@ -94,6 +94,8 @@ APP_HOST: str = os.environ.get("APP_HOST", "127.0.0.1").strip() or "127.0.0.1"
 APP_PORT: int = _parse_int("APP_PORT", 8000)
 
 _IS_VERCEL: bool = bool(os.environ.get("VERCEL"))
+IS_VERCEL: bool = _IS_VERCEL
+COOKIE_SECURE: bool = IS_PRODUCTION or IS_VERCEL
 _DEFAULT_DB: str = "/tmp/library.db" if _IS_VERCEL else "data/library.db"
 _DEFAULT_EXPORT: str = "/tmp" if _IS_VERCEL else "data"
 
@@ -130,3 +132,13 @@ def get_database_path() -> Path:
     if env_override and env_override.strip():
         return _resolve_path(env_override.strip())
     return DATABASE_PATH
+
+
+def get_database_url() -> str | None:
+    """Return PostgreSQL DATABASE_URL when configured and not overridden by local DATABASE_PATH."""
+    if os.environ.get("DATABASE_PATH", "").strip():
+        return None
+    raw = os.environ.get("DATABASE_URL", "").strip()
+    if raw.startswith(("postgres://", "postgresql://")):
+        return raw
+    return None

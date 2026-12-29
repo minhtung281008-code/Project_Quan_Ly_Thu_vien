@@ -6,16 +6,34 @@ from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from .config import CORS_ORIGINS, DATABASE_PATH, IS_PRODUCTION, SESSION_COOKIE_NAME
+from .config import (
+    CORS_ORIGINS,
+    DATABASE_PATH,
+    IS_PRODUCTION,
+    IS_VERCEL,
+    SESSION_COOKIE_NAME,
+    get_database_url,
+)
 from .db import check_database_health
 
-if not DATABASE_PATH.exists():
-    try:
-        from ..init_db import init_database
-    except ImportError:
-        from init_db import init_database  # type: ignore[no-redef]
+_DB_INITIALIZED = False
 
-    init_database(DATABASE_PATH)
+
+def _ensure_database_initialized() -> None:
+    global _DB_INITIALIZED
+    if _DB_INITIALIZED:
+        return
+    if get_database_url() or not DATABASE_PATH.exists():
+        try:
+            from ..init_db import init_database
+        except ImportError:
+            from init_db import init_database  # type: ignore[no-redef]
+
+        init_database(None if get_database_url() else DATABASE_PATH)
+    _DB_INITIALIZED = True
+
+
+_ensure_database_initialized()
 from .routers.auth import router as auth_router
 from .routers.books import router as books_router
 from .routers.loans import router as loans_router
@@ -23,8 +41,25 @@ from .routers.members import router as members_router
 from .routers.reader_loans import router as reader_loans_router
 from .routers.stats import router as stats_router
 
+import re as _re
+
 _ALLOWED_ORIGINS = {origin.rstrip("/") for origin in CORS_ORIGINS}
+_VERCEL_ORIGIN_REGEX = (
+    r"^https://project-quan-ly-thu-vien(?:-[a-z0-9]+)?-dmtdz\.vercel\.app$"
+    if IS_VERCEL
+    else None
+)
+_VERCEL_ORIGIN_PATTERN = _re.compile(_VERCEL_ORIGIN_REGEX) if _VERCEL_ORIGIN_REGEX else None
 _STATE_CHANGING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
+
+
+def _is_origin_allowed(origin: str) -> bool:
+    if origin in _ALLOWED_ORIGINS:
+        return True
+    if _VERCEL_ORIGIN_PATTERN is not None and _VERCEL_ORIGIN_PATTERN.match(origin):
+        return True
+    return False
+
 
 app = FastAPI(
     title="LibraFlow API",
@@ -38,6 +73,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
+    allow_origin_regex=_VERCEL_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "X-Requested-With"],
@@ -58,7 +94,7 @@ async def security_and_csrf_middleware(request: Request, call_next):  # type: ig
                 content={"detail": "Yêu cầu bị từ chối do vi phạm chính sách CSRF (cross-site)."},
             )
         origin = request.headers.get("origin", "").strip().rstrip("/")
-        if origin and origin not in _ALLOWED_ORIGINS:
+        if origin and not _is_origin_allowed(origin):
             return JSONResponse(
                 status_code=status.HTTP_403_FORBIDDEN,
                 content={"detail": "Yêu cầu bị từ chối do Origin không hợp lệ."},

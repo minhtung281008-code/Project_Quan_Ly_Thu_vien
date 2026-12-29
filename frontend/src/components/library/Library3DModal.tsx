@@ -122,7 +122,7 @@ export function Library3DModal({
           postToSim({
             type: "LIBRAFLOW_FOCUS_BOOK",
             bookId: book.book_id,
-            goToShelf: false,
+            goToShelf: true,
           });
         }
       } else if (

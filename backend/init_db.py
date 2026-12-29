@@ -78,9 +78,170 @@ def hash_password(password: str, iterations: int = 600_000) -> str:
     return f"pbkdf2_sha256${iterations}${salt}${digest}"
 
 
-def init_database(db_path: Path = DB_PATH) -> None:
-    db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path)
+def _init_postgres_database(pg_url: str) -> None:
+    import psycopg  # type: ignore[import-not-found]
+
+    prod_env = os.environ.get("APP_ENV", "development").strip().lower() in {"production", "prod"}
+    seed_demo = not prod_env and os.environ.get("SEED_DEMO_DATA", "true").strip().lower() not in {
+        "0",
+        "false",
+        "no",
+        "off",
+    }
+
+    ddl_statements = [
+        """
+        CREATE TABLE IF NOT EXISTS accounts (
+            id SERIAL PRIMARY KEY,
+            username TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            full_name TEXT NOT NULL,
+            role TEXT NOT NULL CHECK(role IN ('librarian', 'reader')),
+            member_id TEXT,
+            email TEXT,
+            token_version INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP::TEXT
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS email_otps (
+            id SERIAL PRIMARY KEY,
+            email TEXT NOT NULL,
+            purpose TEXT NOT NULL CHECK(purpose IN ('register', 'login')),
+            code_hash TEXT NOT NULL,
+            payload TEXT,
+            expires_at BIGINT NOT NULL,
+            created_at BIGINT NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_email_otps_lookup ON email_otps (email, purpose)",
+        """
+        CREATE TABLE IF NOT EXISTS otp_rate_limits (
+            email TEXT NOT NULL,
+            purpose TEXT NOT NULL CHECK(purpose IN ('register', 'login')),
+            last_sent_at BIGINT NOT NULL,
+            PRIMARY KEY (email, purpose)
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS auth_rate_limits (
+            bucket_key TEXT PRIMARY KEY,
+            count INTEGER NOT NULL,
+            window_start BIGINT NOT NULL
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS books (
+            book_id TEXT PRIMARY KEY,
+            title TEXT NOT NULL,
+            author TEXT NOT NULL,
+            category TEXT NOT NULL,
+            year INTEGER NOT NULL,
+            total INTEGER NOT NULL CHECK(total >= 1),
+            available INTEGER NOT NULL CHECK(available >= 0),
+            is_deleted INTEGER NOT NULL DEFAULT 0 CHECK(is_deleted IN (0, 1))
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS members (
+            member_id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            contact TEXT NOT NULL,
+            is_deleted INTEGER NOT NULL DEFAULT 0 CHECK(is_deleted IN (0, 1))
+        )
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS loans (
+            loan_id TEXT PRIMARY KEY,
+            book_id TEXT NOT NULL REFERENCES books(book_id),
+            member_id TEXT NOT NULL REFERENCES members(member_id),
+            borrow_date TEXT NOT NULL,
+            due_date TEXT NOT NULL,
+            return_date TEXT,
+            renew_count INTEGER NOT NULL DEFAULT 0,
+            fine INTEGER NOT NULL DEFAULT 0,
+            status TEXT NOT NULL CHECK(status IN ('pending', 'active', 'returned', 'rejected')),
+            last_reminded_at TEXT
+        )
+        """,
+        "CREATE INDEX IF NOT EXISTS idx_books_deleted_category ON books (is_deleted, category)",
+        "CREATE INDEX IF NOT EXISTS idx_loans_book_status ON loans (book_id, status)",
+        "CREATE INDEX IF NOT EXISTS idx_loans_member_status ON loans (member_id, status)",
+    ]
+
+    conn = psycopg.connect(pg_url, autocommit=False, connect_timeout=15)
+    try:
+        # Serialize concurrent Vercel cold starts so DDL/seed never race.
+        conn.execute("SELECT pg_advisory_xact_lock(72839104)")
+        for stmt in ddl_statements:
+            conn.execute(stmt)
+
+        count_acc = conn.execute("SELECT COUNT(*) FROM accounts").fetchone()[0]
+        if count_acc == 0:
+            if prod_env:
+                boot_user = os.environ.get("ADMIN_BOOTSTRAP_USERNAME", "").strip()
+                boot_pass = os.environ.get("ADMIN_BOOTSTRAP_PASSWORD", "")
+                boot_name = os.environ.get("ADMIN_BOOTSTRAP_FULL_NAME", "Quản trị viên Thư viện").strip()
+                if not boot_user or len(boot_pass) < 12:
+                    raise RuntimeError(
+                        "APP_ENV=production yêu cầu cấu hình ADMIN_BOOTSTRAP_USERNAME và "
+                        "ADMIN_BOOTSTRAP_PASSWORD (>= 12 ký tự) khi khởi tạo DB rỗng."
+                    )
+                conn.execute(
+                    "INSERT INTO accounts (username, password_hash, full_name, role, member_id) "
+                    "VALUES (%s, %s, %s, 'librarian', NULL) ON CONFLICT (username) DO NOTHING",
+                    (boot_user, hash_password(boot_pass), boot_name or "Quản trị viên Thư viện"),
+                )
+            elif seed_demo:
+                with conn.cursor() as cur:
+                    cur.executemany(
+                        "INSERT INTO accounts (username, password_hash, full_name, role, member_id) "
+                        "VALUES (%s, %s, %s, %s, %s) ON CONFLICT (username) DO NOTHING",
+                        [
+                            ("admin", hash_password("123456"), "Thủ thư Tùng", "librarian", None),
+                            ("minh", hash_password("123456"), "Thủ thư Minh", "librarian", None),
+                            ("khiem", hash_password("123456"), "Thủ thư Khiêm", "librarian", None),
+                            ("docgia1", hash_password("123456"), "Nguyễn Hoàng Nam", "reader", "DG001"),
+                        ],
+                    )
+
+        count_mem = conn.execute("SELECT COUNT(*) FROM members").fetchone()[0]
+        if count_mem == 0 and seed_demo:
+            with conn.cursor() as cur:
+                cur.executemany(
+                    "INSERT INTO members (member_id, name, contact, is_deleted) "
+                    "VALUES (%s, %s, %s, 0) ON CONFLICT (member_id) DO NOTHING",
+                    [
+                        ("DG001", "Nguyễn Hoàng Nam", "nam.nh@example.com"),
+                        ("DG002", "Lê Thảo Vy", "vy.lt@example.com"),
+                    ],
+                )
+
+        count_books = conn.execute("SELECT COUNT(*) FROM books").fetchone()[0]
+        if count_books == 0:
+            with conn.cursor() as cur:
+                cur.executemany(
+                    "INSERT INTO books (book_id, title, author, category, year, total, available, is_deleted) "
+                    "VALUES (%s, %s, %s, %s, %s, %s, %s, 0) ON CONFLICT (book_id) DO NOTHING",
+                    SEED_BOOKS,
+                )
+
+        conn.commit()
+        print("[OK] Đã khởi tạo PostgreSQL database (DATABASE_URL)")
+    finally:
+        conn.close()
+
+
+def init_database(db_path: Path | None = None) -> None:
+    if db_path is None and not os.environ.get("DATABASE_PATH", "").strip():
+        pg_url = os.environ.get("DATABASE_URL", "").strip()
+        if pg_url.startswith(("postgres://", "postgresql://")):
+            _init_postgres_database(pg_url)
+            return
+    target_path = db_path if db_path is not None else DB_PATH
+    target_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(target_path)
     try:
         conn.execute("PRAGMA foreign_keys = ON;")
         conn.executescript(
@@ -216,7 +377,7 @@ def init_database(db_path: Path = DB_PATH) -> None:
             )
 
         conn.commit()
-        print(f"[OK] Đã khởi tạo database tại: {db_path}")
+        print(f"[OK] Đã khởi tạo database tại: {target_path}")
     finally:
         conn.close()
 

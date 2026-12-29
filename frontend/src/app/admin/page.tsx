@@ -134,6 +134,7 @@ export default function AdminDashboardPage() {
         res.fine > 0 ? ` Phí quá hạn: ${formatVnd(res.fine)}.` : "";
       toast.success("Đã ghi nhận trả sách", `Phiếu ${loanId} đã hoàn tất.${fineNote}`);
       await loadAll();
+      window.dispatchEvent(new Event("libraflow:loans-changed"));
     } catch (err) {
       toast.error(
         "Không thể trả sách",
@@ -150,6 +151,7 @@ export default function AdminDashboardPage() {
       await approveLoan(loanId);
       toast.success("Đã duyệt & giao sách", `Phiếu ${loanId} đã chuyển sang Đang mượn.`);
       await loadAll();
+      window.dispatchEvent(new Event("libraflow:loans-changed"));
     } catch (err) {
       toast.error(
         "Không thể duyệt phiếu",
